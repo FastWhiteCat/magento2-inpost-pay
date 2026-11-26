@@ -79,8 +79,8 @@ jobs:
           version: 2.44.0
         env:
           OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }} # zizmor: ignore[secrets-outside-env] 1Password service account token scoped to one vault; the split must run on every push without an approval gate
-          SPLIT_APP_ID: ${{ env.SANDBOX == 'true' && 'op://project-inpostpay-sandbox/inpostpay-sandbox--github-app/App ID' || 'op://project-inpostpay/inpostpay--github-app/App ID' }}
-          SPLIT_APP_PRIVATE_KEY: ${{ env.SANDBOX == 'true' && 'op://project-inpostpay-sandbox/inpostpay-sandbox--github-app/private-key.pem' || 'op://project-inpostpay/inpostpay--github-app/inpost-pay-management.2026-03-24.private-key.pem' }}
+          SPLIT_APP_ID: ${{ env.SANDBOX == 'true' && 'op://project-inpostpay-sandbox/inpostpay-sandbox--github-app/app-id' || 'op://project-inpostpay/inpostpay--github-app/App ID' }}
+          SPLIT_APP_PRIVATE_KEY: ${{ env.SANDBOX == 'true' && 'op://project-inpostpay-sandbox/inpostpay-sandbox--github-app/private key' || 'op://project-inpostpay/inpostpay--github-app/inpost-pay-management.2026-03-24.private-key.pem' }}
 
       - name: Generate GitHub App token
         uses: actions/create-github-app-token@v3
