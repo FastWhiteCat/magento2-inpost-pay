@@ -24,6 +24,7 @@ interface OrderDetailsInterface
     public const ORDER_FINAL_PRICE = 'order_final_price';
     public const DELIVERY_REFERENCE_LIST = 'delivery_references_list';
     public const ORDER_ADDITIONAL_PARAMETERS = 'order_additional_parameters';
+    public const INPOST_DISCOUNTS = 'inpost_discounts';
     public const FREE_ORDER = 'FREE_ORDER';
 
     /**
@@ -190,4 +191,15 @@ interface OrderDetailsInterface
      * @return void
      */
     public function setOrderAdditionalParameters(array $params): void;
+
+    /**
+     * @return \InPost\InPostPay\Api\Data\Merchant\Order\OrderDetails\InPostDiscountInterface[]
+     */
+    public function getInpostDiscounts(): array;
+
+    /**
+     * @param \InPost\InPostPay\Api\Data\Merchant\Order\OrderDetails\InPostDiscountInterface[] $discounts
+     * @return void
+     */
+    public function setInpostDiscounts(array $discounts): void;
 }

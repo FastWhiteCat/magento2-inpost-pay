@@ -14,6 +14,8 @@ use Magento\Store\Model\StoreManagerInterface;
 class SuccessPageUrlConfigProvider
 {
     private const XML_PATH_SUCCESS_PAGE_URL = 'payment/inpost_pay/success_page_url';
+    private const XML_PATH_PLACED_ORDER_DATA_ACCESS_WINDOW = 'payment/inpost_pay/placed_order_data_access_window';
+    private const DEFAULT_PLACED_ORDER_DATA_ACCESS_WINDOW_MINUTES = 2;
     private const SUCCESS_PAGE_URL_ORDER_ID_VARIABLE = '{order_id}';
     private const SUCCESS_PAGE_URL_ORDER_INCREMENT_ID_VARIABLE = '{increment_id}';
 
@@ -73,5 +75,24 @@ class SuccessPageUrlConfigProvider
         $baseUrl = $this->storeManager->getStore((int)$order->getStoreId())->getBaseUrl();
 
         return sprintf('%s/%s', trim($baseUrl, '/'), trim($url, '/'));
+    }
+
+    /**
+     * @param int|null $storeId
+     * @return int
+     */
+    public function getPlacedOrderDataAccessWindowMinutes(?int $storeId = null): int
+    {
+        $minutes = $this->scopeConfig->getValue(
+            self::XML_PATH_PLACED_ORDER_DATA_ACCESS_WINDOW,
+            ScopeInterface::SCOPE_STORE,
+            $storeId
+        );
+
+        if (!is_scalar($minutes) || !is_numeric($minutes)) {
+            return self::DEFAULT_PLACED_ORDER_DATA_ACCESS_WINDOW_MINUTES;
+        }
+
+        return max(1, (int)$minutes);
     }
 }

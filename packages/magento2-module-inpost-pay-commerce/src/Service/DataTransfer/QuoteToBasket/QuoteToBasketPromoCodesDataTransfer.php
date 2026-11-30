@@ -76,18 +76,21 @@ class QuoteToBasketPromoCodesDataTransfer implements QuoteToBasketDataTransferIn
 
         $query = $this->getConnection()->select()->from(
             ['s' => $this->getConnection()->getTableName(self::SALESRULE_TABLE)],
-            [$this->getLinkField()]
+            array_unique(['rule_id', $this->getLinkField()])
         );
 
         $query->joinLeft(
             ['sl' => $this->getConnection()->getTableName(self::SALESRULE_LABEL_TABLE)],
-            sprintf('s.%s = sl.%s AND sl.store_id = %s', $this->getLinkField(), $this->getLinkField(), $storeId),
+            $this->getConnection()->quoteInto(
+                sprintf('s.%1$s = sl.%1$s AND sl.store_id = ?', $this->getLinkField()),
+                $storeId
+            ),
             ['rule_label' => new Zend_Db_Expr('COALESCE(sl.label, s.name)')]
         );
 
         $query->joinLeft(
             ['sc' => $this->getConnection()->getTableName(self::SALESRULE_COUPON_TABLE)],
-            sprintf('s.rule_id = sc.rule_id AND sc.code = \'%s\'', $couponCode),
+            $this->getConnection()->quoteInto('s.rule_id = sc.rule_id AND sc.code = ?', $couponCode),
             ['rule_coupon' => new Zend_Db_Expr('COALESCE(sc.code, \'\')')]
         );
 
@@ -100,7 +103,7 @@ class QuoteToBasketPromoCodesDataTransfer implements QuoteToBasketDataTransferIn
                 PromoCodeInterface::PROMO_CODE_VALUE => !empty($row['rule_coupon']) ? (string)$row['rule_coupon'] : ''
             ];
 
-            if ($this->isOmnibusCartPriceRule((int)($row['rule_id'] ?? 0))) {
+            if ($this->isOmnibusCartPriceRule((int)($row['rule_id'] ?? 0), $storeId)) {
                 $salesRuleData[PromoCodeInterface::REGULATION_TYPE] = PromoCodeInterface::REGULATION_TYPE_OMNIBUS;
             }
 
@@ -110,9 +113,9 @@ class QuoteToBasketPromoCodesDataTransfer implements QuoteToBasketDataTransferIn
         return $salesRulesData;
     }
 
-    private function isOmnibusCartPriceRule(int $cartPriceRuleId): bool
+    private function isOmnibusCartPriceRule(int $cartPriceRuleId, int $storeId): bool
     {
-        $omnibusRuleIds = $this->omnibusConfigProvider->getOmnibusCartPriceRuleIds();
+        $omnibusRuleIds = $this->omnibusConfigProvider->getOmnibusCartPriceRuleIds($storeId);
 
         return !empty($omnibusRuleIds) && $cartPriceRuleId && in_array($cartPriceRuleId, $omnibusRuleIds);
     }

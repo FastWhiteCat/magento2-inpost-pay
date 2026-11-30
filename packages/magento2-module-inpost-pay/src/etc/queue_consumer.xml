@@ -4,6 +4,5 @@
     <consumer name="inpost_pay.basket.create_or_update"
               queue="inpost_pay.basket.create_or_update"
               maxIdleTime="3600"
-              maxMessages="100"
-              connection="amqp"/>
+              maxMessages="100"/>
 </config>

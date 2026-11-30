@@ -6,6 +6,7 @@ namespace InPost\InPostPayGraphQl\Model\Resolver;
 
 use InPost\InPostPay\Api\Data\InPostPayQuoteInterface;
 use InPost\InPostPay\Provider\Config\AnalyticsConfigProvider;
+use InPost\InPostPay\Service\Analytics\AnalyticsDataResolver;
 use InPost\InPostPay\Service\InitBasketProcessor;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\GraphQl\Config\Element\Field;
@@ -21,13 +22,32 @@ class InPostPayInitBasketResolver implements ResolverInterface
     public const SUCCESS_RESULT_KEY = 'success';
     public const ERROR_RESULT_KEY = 'error';
 
-    private const ANALYTICS_PARAM_MAX_LENGTH = 255;
+    private const ARGUMENT_MAP = [
+        'ga_client_id' => 'client_id',
+        'fbclid' => 'fbclid',
+        'gclid' => 'gclid',
+        'ttclid' => 'ttclid',
+        'session_id' => 'session_id',
+        'wbraid' => 'wbraid',
+        'gbraid' => 'gbraid',
+        'rtb_uid' => 'rtb_uid',
+        'rtb_lid' => 'rtb_lid',
+        'gum_caller_id' => 'gum_caller_id',
+    ];
 
+    /**
+     * @param GetCartForUser $cartForUser
+     * @param LoggerInterface $logger
+     * @param InitBasketProcessor $initBasketProcessor
+     * @param AnalyticsConfigProvider $analyticsConfigProvider
+     * @param AnalyticsDataResolver $analyticsDataResolver
+     */
     public function __construct(
         private readonly GetCartForUser $cartForUser,
         private readonly LoggerInterface $logger,
         private readonly InitBasketProcessor $initBasketProcessor,
-        private readonly AnalyticsConfigProvider $analyticsConfigProvider
+        private readonly AnalyticsConfigProvider $analyticsConfigProvider,
+        private readonly AnalyticsDataResolver $analyticsDataResolver
     ) {
     }
 
@@ -45,27 +65,13 @@ class InPostPayInitBasketResolver implements ResolverInterface
         $cartMaskId = $this->extractCartMaskId($args);
 
         try {
-            $gaClientId = null;
-            $fbclid = null;
-            $gclid = null;
-            $ttclid = null;
-
-            if ($this->analyticsConfigProvider->isAnalyticsEnabled()) {
-                $gaClientId = $this->getAnalyticsParam($args, InPostPayQuoteInterface::GA_CLIENT_ID);
-                $fbclid = $this->getAnalyticsParam($args, InPostPayQuoteInterface::FBCLID);
-                $gclid = $this->getAnalyticsParam($args, InPostPayQuoteInterface::GCLID);
-                $ttclid = $this->getAnalyticsParam($args, InPostPayQuoteInterface::TTCLID);
-            }
+            $analyticsData = $this->analyticsConfigProvider->isAnalyticsEnabled()
+                ? $this->resolveAnalyticsData($args)
+                : [];
 
             $quote = $this->getQuoteFromCartMaskIdAndContext($cartMaskId, $context);
             $quoteId = (is_scalar($quote->getId())) ? (int)$quote->getId() : 0;
-            $inPostPayQuote = $this->initBasketProcessor->process(
-                $quoteId,
-                $gaClientId,
-                $fbclid,
-                $gclid,
-                $ttclid
-            );
+            $inPostPayQuote = $this->initBasketProcessor->process($quoteId, $analyticsData);
 
             return [
                 self::SUCCESS_RESULT_KEY => true,
@@ -107,36 +113,17 @@ class InPostPayInitBasketResolver implements ResolverInterface
 
     /**
      * @param array $args
-     * @param string $analyticsParamKey
-     * @return string|null
+     * @return array
      * @throws LocalizedException
      */
-    private function getAnalyticsParam(array $args, string $analyticsParamKey): ?string
+    private function resolveAnalyticsData(array $args): array
     {
-        $value = $args[$analyticsParamKey] ?? null;
-        $value = is_scalar($value) ? (string)$value : null;
+        $suppliedValues = [];
 
-        if ($value !== null) {
-            $this->validateAnalyticsParam($analyticsParamKey, $value);
+        foreach (self::ARGUMENT_MAP as $argument => $analyticsKey) {
+            $suppliedValues[$analyticsKey] = $args[$argument] ?? null;
         }
 
-        return $value;
-    }
-
-    /**
-     * @param string $analyticsParamKey
-     * @param string $analyticsParamValue
-     * @return void
-     * @throws LocalizedException
-     */
-    private function validateAnalyticsParam(string $analyticsParamKey, string $analyticsParamValue): void
-    {
-        if (strlen($analyticsParamValue) > self::ANALYTICS_PARAM_MAX_LENGTH) {
-            throw new LocalizedException(__('Analytics param %1 is too long.', $analyticsParamKey));
-        }
-
-        if (preg_match('/^[A-Za-z0-9._-]+$/', $analyticsParamValue) !== 1) {
-            throw new LocalizedException(__('Analytics param %1 is not valid.', $analyticsParamKey));
-        }
+        return $this->analyticsDataResolver->resolve($suppliedValues);
     }
 }

@@ -19,11 +19,34 @@ $merchantClientId = $widgetViewModel->getClientMerchantId();
 $bindingPlace = $block->getBindingPlace();
 $language = $widgetViewModel->getCurrentLanguageCode();
 $scriptUrl = $widgetViewModel->getScriptUrl($bindingPlace);
-$enabledAnalyticsParams = $widgetViewModel->isAnalyticsEnabled();
+$enabledAnalyticsParams = $widgetViewModel->isAnalyticsEnabled() ? '1' : '';
+$analyticsStorageKey = $widgetViewModel->getAnalyticsStorageKey();
+$gaStreamId = $widgetViewModel->getGaStreamId();
+$cookieRestrictionEnabled = (string)(int)$widgetViewModel->isCookieRestrictionModeEnabled();
+$websiteId = $widgetViewModel->getWebsiteId();
+
+/** @var Template $analyticsDataBlock */
+$analyticsDataBlock = $block->getLayout()->createBlock(Template::class);
 ?>
+
+<?= $analyticsDataBlock
+    ->setTemplate('InPost_InPostPayHyvaCheckout::analytics-data-script.phtml')
+    ->toHtml() ?>
 
 <script>
     function initializeInpostPayCheckout() {
+        /**
+         * Builds the analytics-data config from the widget configuration.
+         */
+        function analyticsConfig(configuration) {
+            return {
+                storageKey: configuration.analyticsStorageKey,
+                gaStreamId: configuration.gaStreamId,
+                cookieRestrictionEnabled: configuration.cookieRestrictionEnabled === '1',
+                websiteId: configuration.websiteId
+            };
+        }
+
         /**
          * @typedef {string} WidgetBasketEventHandler
          * @enum {WidgetBasketEventHandler}
@@ -44,6 +67,10 @@ $enabledAnalyticsParams = $widgetViewModel->isAnalyticsEnabled();
                 language: "<?= $escaper->escapeJs($language) ?>",
                 scriptUrl: "<?= $escaper->escapeJs($scriptUrl) ?>",
                 enabledAnalyticsParams: "<?= $escaper->escapeJs($enabledAnalyticsParams) ?>",
+                analyticsStorageKey: "<?= $escaper->escapeJs($analyticsStorageKey) ?>",
+                gaStreamId: "<?= $escaper->escapeJs($gaStreamId) ?>",
+                cookieRestrictionEnabled: "<?= $escaper->escapeJs($cookieRestrictionEnabled) ?>",
+                websiteId: "<?= $escaper->escapeJs($websiteId) ?>",
             },
 
             /**
@@ -57,6 +84,11 @@ $enabledAnalyticsParams = $widgetViewModel->isAnalyticsEnabled();
                     || document.getElementById('inpost-api')
                 ) {
                     return;
+                }
+
+                if (this.configuration.enabledAnalyticsParams && window.InPostPayAnalyticsData) {
+                    window.InPostPayAnalyticsData.captureUrlParams(analyticsConfig(this.configuration));
+                    window.InPostPayAnalyticsData.refreshCookie(analyticsConfig(this.configuration));
                 }
 
                 if (this.configuration.scriptUrl) {
@@ -86,6 +118,10 @@ $enabledAnalyticsParams = $widgetViewModel->isAnalyticsEnabled();
 
                 if (cartData) {
                     this.cart = cartData;
+
+                    if (this.configuration.enabledAnalyticsParams && window.InPostPayAnalyticsData) {
+                        window.InPostPayAnalyticsData.refreshCookie(analyticsConfig(this.configuration));
+                    }
                 }
 
                 if (!this.isInitialized) {
@@ -124,38 +160,6 @@ $enabledAnalyticsParams = $widgetViewModel->isAnalyticsEnabled();
                     let formData = {
                         form_key: hyva.getFormKey(),
                     };
-
-                    if (self.configuration.enabledAnalyticsParams) {
-                        const gaCookie = hyva.getCookie('_ga');
-                        const fbc = hyva.getCookie('_fbc');
-                        const gclAw = hyva.getCookie('_gcl_aw');
-                        const ttclid = hyva.getCookie('ttclid');
-
-                        // Derive GA client_id from the _ga cookie if possible
-                        // Example: _ga=GA1.1.1234567890.1234567890 -> client_id = 1234567890.1234567890
-                        if (gaCookie) {
-                            try {
-                                const parts = gaCookie.split('.');
-                                if (parts.length >= 4) {
-                                    formData.ga_client_id = parts[2] + '.' + parts[3];
-                                }
-                            } catch (e) {
-                                // no-op
-                            }
-                        }
-
-                        if (fbc) {
-                            formData.fbclid = fbc;
-                        }
-
-                        if (gclAw) {
-                            formData.gclid = gclAw;
-                        }
-
-                        if (ttclid) {
-                            formData.ttclid = ttclid;
-                        }
-                    }
 
                     const url = `${BASE_URL}inpostizi/BasketBindingApiKey/Get`;
                     const body = new URLSearchParams({...formData});

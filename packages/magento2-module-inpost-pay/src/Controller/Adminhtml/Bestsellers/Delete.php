@@ -7,35 +7,26 @@ namespace InPost\InPostPay\Controller\Adminhtml\Bestsellers;
 use Exception;
 use InPost\InPostPay\Api\Data\InPostPayBestsellerProductInterface;
 use InPost\InPostPay\Api\InPostPayBestsellerProductRepositoryInterface;
-use Magento\Framework\App\Action\HttpGetActionInterface;
-use Magento\Framework\App\RequestInterface;
-use Magento\Framework\AuthorizationInterface;
-use Magento\Framework\Controller\Result\RedirectFactory;
+use Magento\Backend\App\Action\Context;
+use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\ResultInterface;
-use Magento\Framework\Message\ManagerInterface;
 use Magento\Framework\View\Result\PageFactory;
 
-class Delete extends BestsellersController implements HttpGetActionInterface
+class Delete extends BestsellersController implements HttpPostActionInterface
 {
     public const ADMIN_RESOURCE = 'InPost_InPostPay::bestseller_products';
 
     /**
+     * @param Context $context
      * @param PageFactory $pageFactory
-     * @param RedirectFactory $redirectFactory
-     * @param AuthorizationInterface $authorization
-     * @param RequestInterface $request
-     * @param ManagerInterface $messageManager
      * @param InPostPayBestsellerProductRepositoryInterface $inPostPayBestsellerProductRepository
      */
     public function __construct(
+        Context $context,
         PageFactory $pageFactory,
-        RedirectFactory $redirectFactory,
-        AuthorizationInterface $authorization,
-        RequestInterface $request,
-        ManagerInterface $messageManager,
         private readonly InPostPayBestsellerProductRepositoryInterface $inPostPayBestsellerProductRepository
     ) {
-        parent::__construct($pageFactory, $redirectFactory, $authorization, $request, $messageManager);
+        parent::__construct($context, $pageFactory);
     }
 
     /**
@@ -43,7 +34,7 @@ class Delete extends BestsellersController implements HttpGetActionInterface
      */
     public function execute(): ResultInterface
     {
-        $resultRedirect = $this->redirectFactory->create();
+        $resultRedirect = $this->resultRedirectFactory->create();
         $bestsellerProductId = $this->getRequest()->getParam(
             InPostPayBestsellerProductInterface::BESTSELLER_PRODUCT_ID
         );

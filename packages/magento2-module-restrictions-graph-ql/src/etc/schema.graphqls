@@ -1,0 +1,18 @@
+interface ProductInterface {
+    inpost_pay_product_restrictions: Boolean
+    @doc(description: "True when the product cannot be bought via InPost Pay (no InPost delivery method allowed). The InPost Pay widget should be hidden on the product page.")
+    @resolver(class: "InPost\\RestrictionsGraphQl\\Model\\Resolver\\ProductRestrictionsResolver")
+}
+
+type Query {
+    inPostPayProductRestrictions(
+        sku: String! @doc(description: "Product SKU.")
+    ): InPostPayProductRestrictions
+    @resolver(class: "InPost\\RestrictionsGraphQl\\Model\\Resolver\\ProductRestrictionsBySkuResolver")
+    @doc(description: "Checks whether a product can be bought via InPost Pay.")
+    @cache(cacheIdentity: "InPost\\RestrictionsGraphQl\\Model\\Resolver\\Identity\\ProductRestrictionsIdentity")
+}
+
+type InPostPayProductRestrictions {
+    inpost_pay_product_restrictions: Boolean! @doc(description: "True when the product cannot be bought via InPost Pay.")
+}

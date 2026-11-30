@@ -5,11 +5,13 @@
         <sequence>
             <module name="Magento_Framework" />
             <module name="Magento_Config" />
+            <module name="Magento_Cookie" />
             <module name="Magento_Sales"/>
             <module name="Magento_Payment"/>
             <module name="Magento_Quote"/>
             <module name="Magento_Catalog"/>
             <module name="Magento_Webapi"/>
+            <module name="InPost_InventoryApi"/>
             <module name="InPost_Restrictions"/>
         </sequence>
     </module>

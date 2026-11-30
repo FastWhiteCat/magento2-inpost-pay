@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:Module/etc/module.xsd">
+    <module name="InPost_InventoryMSI">
+        <sequence>
+            <module name="InPost_InventoryApi"/>
+            <module name="InPost_InventoryLegacy"/>
+            <module name="InPost_InPostPay"/>
+            <module name="Magento_CatalogInventory"/>
+            <module name="Magento_InventorySalesApi"/>
+            <module name="Magento_InventorySales"/>
+            <module name="Magento_InventoryConfigurationApi"/>
+            <module name="Magento_InventoryCache"/>
+            <module name="Magento_InventoryIndexer"/>
+        </sequence>
+    </module>
+</config>

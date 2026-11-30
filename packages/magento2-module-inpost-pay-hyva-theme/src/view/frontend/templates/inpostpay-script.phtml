@@ -17,13 +17,36 @@ $merchantClientId = $widgetViewModel->getClientMerchantId();
 $bindingPlace = $block->getBindingPlace();
 $language = $widgetViewModel->getCurrentLanguageCode();
 $scriptUrl = $widgetViewModel->getScriptUrl($bindingPlace);
-$enabledAnalyticsParams = $widgetViewModel->isAnalyticsEnabled();
+$enabledAnalyticsParams = $widgetViewModel->isAnalyticsEnabled() ? '1' : '';
+$analyticsStorageKey = $widgetViewModel->getAnalyticsStorageKey();
+$gaStreamId = $widgetViewModel->getGaStreamId();
+$cookieRestrictionEnabled = (string)(int)$widgetViewModel->isCookieRestrictionModeEnabled();
+$websiteId = $widgetViewModel->getWebsiteId();
 $productId = $block->getData('productId');
-$isCart = $block->getData('isCart');
+$productId = is_scalar($productId) ? (string)$productId : "";
+
+/** @var Template $analyticsDataBlock */
+$analyticsDataBlock = $block->getLayout()->createBlock(Template::class);
 ?>
+
+<?= $analyticsDataBlock
+    ->setTemplate('InPost_InPostPayHyvaTheme::analytics-data-script.phtml')
+    ->toHtml() ?>
 
 <script>
     function initializeInpostPay_<?= $escaper->escapeJs($bindingPlace) ?>() {
+        /**
+         * Builds the analytics-data config from the widget configuration.
+         */
+        function analyticsConfig(configuration) {
+            return {
+                storageKey: configuration.analyticsStorageKey,
+                gaStreamId: configuration.gaStreamId,
+                cookieRestrictionEnabled: configuration.cookieRestrictionEnabled === '1',
+                websiteId: configuration.websiteId
+            };
+        }
+
         /**
          * @typedef {string} WidgetBasketEventHandler
          * @enum {WidgetBasketEventHandler}
@@ -50,7 +73,6 @@ $isCart = $block->getData('isCart');
         return {
             cart: false,
             basketBindingApiKey: false,
-            isInitialized: false,
             widget: false,
             configuration: {
                 merchantClientId: "<?= $escaper->escapeJs($merchantClientId) ?>",
@@ -58,8 +80,11 @@ $isCart = $block->getData('isCart');
                 language: "<?= $escaper->escapeJs($language) ?>",
                 scriptUrl: "<?= $escaper->escapeJs($scriptUrl) ?>",
                 enabledAnalyticsParams: "<?= $escaper->escapeJs($enabledAnalyticsParams) ?>",
-                productId: "<?= $escaper->escapeJs($productId) ?>",
-                isCart: "<?= $escaper->escapeJs($isCart) ?>" || "0"
+                analyticsStorageKey: "<?= $escaper->escapeJs($analyticsStorageKey) ?>",
+                gaStreamId: "<?= $escaper->escapeJs($gaStreamId) ?>",
+                cookieRestrictionEnabled: "<?= $escaper->escapeJs($cookieRestrictionEnabled) ?>",
+                websiteId: "<?= $escaper->escapeJs($websiteId) ?>",
+                productId: "<?= $escaper->escapeJs($productId) ?>"
             },
 
             /**
@@ -82,24 +107,44 @@ $isCart = $block->getData('isCart');
                 if (!this.configuration?.merchantClientId
                     || (this.configuration.bindingPlace === REGISTER_PAGE_BINDING_PLACE && !this.cart?.summary_count)
                     || (this.configuration.bindingPlace === LOGIN_PAGE_BINDING_PLACE_NAME && !this.cart?.summary_count)
-                    || window.InPostPayWidget
-                    || document.getElementById('inpost-api')
                 ) {
                     return;
                 }
 
+                if (this.configuration.enabledAnalyticsParams && window.InPostPayAnalyticsData) {
+                    window.InPostPayAnalyticsData.captureUrlParams(analyticsConfig(this.configuration));
+                    window.InPostPayAnalyticsData.refreshCookie(analyticsConfig(this.configuration));
+                }
+
+                if (!this.widget && window.__INPOST_PAY_WIDGET__ && !window.__inpostPayLoadPromise) {
+                    window.InPostPayWidget = undefined;
+                    window.__INPOST_PAY_WIDGET__ = undefined;
+                    document.getElementById('inpost-api')?.remove();
+                }
+
+                if (window.InPostPayWidget) {
+                    this.initializeWidget();
+                    return;
+                }
+
+                if (window.__inpostPayLoadPromise) {
+                    window.__inpostPayLoadPromise.then(function () {
+                        self.initializeWidget();
+                    });
+                    return;
+                }
+
                 if (this.configuration.scriptUrl) {
-                    this.loadScript(this.configuration.scriptUrl, function () {
+                    window.__inpostPayLoadPromise = new Promise(function (resolve) {
+                        self.loadScript(self.configuration.scriptUrl, resolve);
+                    }).then(function () {
+                        window.__inpostPayLoadPromise = undefined;
                         self.initializeWidget();
                     });
                 }
             },
 
             loadScript(url, callback, id = 'inpost-api') {
-                if (document.getElementById(id)) {
-                    return;
-                }
-
                 const script = document.createElement("script")
                 script.type = "text/javascript";
                 script.src = url;
@@ -117,14 +162,17 @@ $isCart = $block->getData('isCart');
 
                 if (data.cart) {
                     this.cart = data.cart;
+
+                    if (this.configuration.enabledAnalyticsParams && window.InPostPayAnalyticsData) {
+                        window.InPostPayAnalyticsData.refreshCookie(analyticsConfig(this.configuration));
+                    }
                 }
 
-                if (!this.isInitialized) {
-                    this.initialize();
-                } else {
-                    this.isInitialized = true;
+                if (this.widget) {
+                    return;
                 }
 
+                this.initialize();
             },
 
             receiveCartUpdate({isLoading}) {
@@ -162,10 +210,6 @@ $isCart = $block->getData('isCart');
 
 
                 this.widget = InPostPayWidget.init(widgetOptions);
-
-                if (this.configuration.isCart && Number(this.configuration.isCart)) {
-                    this.widget.rerender();
-                }
             },
 
             checkIfProductIsAdded(id, cartData, $productForm) {
@@ -219,38 +263,6 @@ $isCart = $block->getData('isCart');
                     let formData = {
                         form_key: hyva.getFormKey(),
                     };
-
-                    if (self.configuration.enabledAnalyticsParams) {
-                        const gaCookie = hyva.getCookie('_ga');
-                        const fbc = hyva.getCookie('_fbc');
-                        const gclAw = hyva.getCookie('_gcl_aw');
-                        const ttclid = hyva.getCookie('ttclid');
-
-                        // Derive GA client_id from the _ga cookie if possible
-                        // Example: _ga=GA1.1.1234567890.1234567890 -> client_id = 1234567890.1234567890
-                        if (gaCookie) {
-                            try {
-                                const parts = gaCookie.split('.');
-                                if (parts.length >= 4) {
-                                    formData.ga_client_id = parts[2] + '.' + parts[3];
-                                }
-                            } catch (e) {
-                                // no-op
-                            }
-                        }
-
-                        if (fbc) {
-                            formData.fbclid = fbc;
-                        }
-
-                        if (gclAw) {
-                            formData.gclid = gclAw;
-                        }
-
-                        if (ttclid) {
-                            formData.ttclid = ttclid;
-                        }
-                    }
 
                     const url = `${BASE_URL}inpostizi/BasketBindingApiKey/Get`;
                     const body = new URLSearchParams({...formData});
@@ -366,25 +378,6 @@ $isCart = $block->getData('isCart');
                             form_key: hyva.getFormKey(),
                         };
 
-                        if (self.configuration.enabledAnalyticsParams) {
-                            const browserStorage = hyva.getBrowserStorage();
-                            const gaClientId = browserStorage.getItem('client_id');
-                            const fbclid = browserStorage.getItem('fbclid');
-                            const gclid = browserStorage.getItem('gclid');
-
-                            if (gaClientId !== null) {
-                                formData.ga_client_id = gaClientId;
-                            }
-
-                            if (fbclid !== null) {
-                                formData.fbclid = fbclid;
-                            }
-
-                            if (gclid !== null) {
-                                formData.gclid = gclid;
-                            }
-                        }
-
                         const data = new URLSearchParams(new FormData($form));
 
                         try {
@@ -398,37 +391,37 @@ $isCart = $block->getData('isCart');
                             }).then(response => {
                                 return response.json();
                             }).then(() => {
-                                    hyva.setCookie('mage-cache-sessid', '', -1, true);
-                                    window.dispatchEvent(new Event('reload-customer-section-data'));
-                                    const url = `${BASE_URL}inpostizi/BasketBindingApiKey/Get`;
-                                    const body = new URLSearchParams({...formData});
-                                    const contentType = 'application/x-www-form-urlencoded; charset=UTF-8';
+                                hyva.setCookie('mage-cache-sessid', '', -1, true);
+                                window.dispatchEvent(new Event('reload-customer-section-data'));
+                                const url = `${BASE_URL}inpostizi/BasketBindingApiKey/Get`;
+                                const body = new URLSearchParams({...formData});
+                                const contentType = 'application/x-www-form-urlencoded; charset=UTF-8';
 
-                                    fetch(url, {
-                                        method: 'POST',
-                                        body,
-                                        mode: "no-cors",
-                                        headers: {contentType}
-                                    })
-                                        .then(response => {
-                                            return response.json();
-                                        })
-                                        .then(data => {
-                                            if (data?.success && data?.basket_binding_api_key) {
-                                                self.basketBindingApiKey = data.basket_binding_api_key;
-                                                resolve(data.basket_binding_api_key)
-                                            } else if (data.error) {
-                                                reject(data.error);
-                                            } else {
-                                                reject(
-                                                    new Error('Something went wrong, refresh the page and try again')
-                                                );
-                                            }
-                                        })
-                                        .catch(() => {
-                                            reject(new Error('Something went wrong, refresh the page and try again'));
-                                        })
+                                fetch(url, {
+                                    method: 'POST',
+                                    body,
+                                    mode: "no-cors",
+                                    headers: {contentType}
                                 })
+                                    .then(response => {
+                                        return response.json();
+                                    })
+                                    .then(data => {
+                                        if (data?.success && data?.basket_binding_api_key) {
+                                            self.basketBindingApiKey = data.basket_binding_api_key;
+                                            resolve(data.basket_binding_api_key)
+                                        } else if (data.error) {
+                                            reject(data.error);
+                                        } else {
+                                            reject(
+                                                new Error('Something went wrong, refresh the page and try again')
+                                            );
+                                        }
+                                    })
+                                    .catch(() => {
+                                        reject(new Error('Something went wrong, refresh the page and try again'));
+                                    })
+                            })
                                 .catch(() => {
                                     reject();
                                 })

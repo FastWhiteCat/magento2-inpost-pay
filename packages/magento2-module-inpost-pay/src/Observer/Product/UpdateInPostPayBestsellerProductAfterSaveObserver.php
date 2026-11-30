@@ -86,7 +86,9 @@ class UpdateInPostPayBestsellerProductAfterSaveObserver implements ObserverInter
             $defaultStore = $this->getDefaultStoreOfWebsite($store) ?? $product->getStore();
             $websiteId = (int)($defaultStore->getWebsiteId() ?? 0);
 
-            if (!$this->bestsellerChecker->isSynchronizationEnabled((int)$defaultStore->getStoreId())) {
+            if (!$this->generalConfigProvider->isEnabled((int)$defaultStore->getStoreId())
+                || !$this->bestsellerChecker->isSynchronizationEnabled((int)$defaultStore->getStoreId())
+            ) {
                 continue;
             }
 

@@ -1,0 +1,22 @@
+{
+    "name": "inpost/magento2-module-inventory-legacy",
+    "description": "InPost inventory implementation using Magento CatalogInventory (non-MSI).",
+    "type": "magento2-module",
+    "license": ["CC-BY-NC-ND-4.0"],
+    "require": {
+        "php": ">=8.1",
+        "magento/framework": "^103.0.6",
+        "magento/module-catalog": "^104.0.6",
+        "magento/module-catalog-inventory": "^100.4.6",
+        "inpost/magento2-module-inventory-api": "^3.1"
+    },
+    "autoload": {
+        "files": [
+            "src/registration.php"
+        ],
+        "psr-4": {
+            "InPost\\InventoryLegacy\\": "src"
+        }
+    },
+    "keywords": ["magento2", "inpostpay", "inventory"]
+}

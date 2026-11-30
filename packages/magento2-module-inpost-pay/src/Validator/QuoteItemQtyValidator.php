@@ -5,20 +5,19 @@ declare(strict_types=1);
 namespace InPost\InPostPay\Validator;
 
 use InPost\InPostPay\Exception\QuoteItemOutOfStockException;
+use InPost\InPostPay\Service\Product\ProductBackorderService;
+use InPost\InventoryApi\Api\GetSalableQtyWithReservationsInterface;
+use InPost\InventoryApi\Api\GetStockItemConfigurationInterface;
+use InPost\InventoryApi\Api\IsProductManagedInStockInterface;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Attribute\Source\Status as ProductStatus;
 use Magento\Framework\Exception\InputException;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
-use Magento\InventoryConfigurationApi\Api\GetStockItemConfigurationInterface;
-use Magento\InventorySalesApi\Api\GetProductSalableQtyInterface;
-use Magento\InventorySalesApi\Model\StockByWebsiteIdResolverInterface;
 use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\Quote\Item;
 use Magento\Quote\Model\Quote\Item\AbstractItem;
-use Magento\InventorySales\Model\IsProductSalableCondition\ManageStockCondition;
-use InPost\InPostPay\Service\Product\ProductBackorderService;
 
 /**
  * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
@@ -26,11 +25,10 @@ use InPost\InPostPay\Service\Product\ProductBackorderService;
 class QuoteItemQtyValidator
 {
     public function __construct(
-        private readonly StockByWebsiteIdResolverInterface $stockByWebsiteIdResolver,
         private readonly ProductRepositoryInterface $productRepository,
         private readonly GetStockItemConfigurationInterface $getStockItemConfiguration,
-        private readonly GetProductSalableQtyInterface $getProductSalableQty,
-        private readonly ManageStockCondition $manageStockCondition,
+        private readonly GetSalableQtyWithReservationsInterface $getSalableQtyWithReservations,
+        private readonly IsProductManagedInStockInterface $isProductManagedInStock,
         private readonly ProductBackorderService $productBackorderService
     ) {
     }
@@ -51,7 +49,7 @@ class QuoteItemQtyValidator
                 $name = $quoteItem->getName();
                 $maxQuantity = $this->getBundleQuantity(
                     $quoteItem->getChildren(),
-                    $quoteItem->getQty(),
+                    (float)$quoteItem->getQty(),
                     $websiteId,
                     $quoteItemsQuantity
                 );
@@ -66,9 +64,8 @@ class QuoteItemQtyValidator
             $name = $product->getName();
             $itemQty = $this->getQtyOfItemInCartByProduct($quote, $product);
 
-            $stockId = (int)$this->stockByWebsiteIdResolver->execute($websiteId)->getStockId();
-            $stockItemConfiguration = $this->getStockItemConfiguration->execute($product->getSku(), $stockId);
-            $stockQuantity = $this->getSimpleProductStockQuantity($stockId, $product, $requestedQuantity);
+            $stockItemConfiguration = $this->getStockItemConfiguration->execute($product->getSku(), $websiteId);
+            $stockQuantity = $this->getSimpleProductStockQuantity($websiteId, $product, $requestedQuantity);
             $maxQuantity = min([$stockItemConfiguration->getMaxSaleQty(), $stockQuantity]);
             if ($quoteItemsQuantity && isset($quoteItemsQuantity[$product->getId()])) {
                 $maxQuantity -= ($quoteItemsQuantity[$product->getId()] - $itemQty);
@@ -112,12 +109,15 @@ class QuoteItemQtyValidator
         array $quoteItemsQuantity = []
     ): float {
         $maxBundleQuantity = null;
-        $stockId = (int)$this->stockByWebsiteIdResolver->execute($websiteId)->getStockId();
 
         foreach ($children as $child) {
-            $stockItemConfiguration = $this->getStockItemConfiguration->execute($child->getSku(), $stockId);
-            $childQuantity = $child->getQty();
-            $stockQuantity = $this->getSimpleProductStockQuantity($stockId, $child, $childQuantity);
+            $stockItemConfiguration = $this->getStockItemConfiguration->execute($child->getSku(), $websiteId);
+            $childQuantity = (float)$child->getQty();
+            if ($childQuantity <= 0) {
+                continue;
+            }
+
+            $stockQuantity = $this->getSimpleProductStockQuantity($websiteId, $child, $childQuantity);
 
             $maxQuantity = min([$stockItemConfiguration->getMaxSaleQty(), $stockQuantity]);
             if ($quoteItemsQuantity && isset($quoteItemsQuantity[$child->getProduct()->getId()])) {
@@ -136,21 +136,21 @@ class QuoteItemQtyValidator
     }
 
     private function getSimpleProductStockQuantity(
-        int $stockId,
+        int $websiteId,
         AbstractItem | Product $product,
         float $quantity,
     ): float {
         try {
-            $stockQuantity = $this->getProductSalableQty->execute($product->getSku(), $stockId);
+            $stockQuantity = $this->getSalableQtyWithReservations->execute($product->getSku(), $websiteId);
         } catch (InputException | LocalizedException $e) {
             $stockQuantity = $quantity;
         }
 
-        $unmanagedStock = $this->manageStockCondition->execute($product->getSku(), $stockId);
-        $isBackOrdered = $this->productBackorderService->isProductBackOrdered($product, $stockId);
+        $isNotManaged = !$this->isProductManagedInStock->execute($product->getSku(), $websiteId);
+        $isBackOrdered = $this->productBackorderService->isProductBackOrdered($product, $websiteId);
 
-        if ($unmanagedStock || $isBackOrdered) {
-            $stockQuantity = $this->productBackorderService->getBackOrderMaxSalesQty($product, $stockId);
+        if ($isNotManaged || $isBackOrdered) {
+            $stockQuantity = $this->productBackorderService->getBackOrderMaxSalesQty($product, $websiteId);
         }
 
         return (float)$stockQuantity;

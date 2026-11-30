@@ -2,16 +2,18 @@
     "name": "inpost/magento2-module-inpost-pay-graph-ql",
     "description": "Module implements GraphQL endpoints for InPost_InPostPay module.",
     "type": "magento2-module",
-    "license": [
-        "CC-BY-NC-ND-4.0"
-    ],
+    "license": ["CC-BY-NC-ND-4.0"],
     "require": {
         "php": ">=8.1",
-        "monolog/monolog": "*",
-        "psr/log": "*",
-        "inpost/magento2-module-inpost-pay": ">=2.5.0",
-        "magento/module-quote-graph-ql": ">=100.4.6",
-        "magento/module-store-graph-ql": ">=100.4.4"
+        "psr/log": "^1.1 || ^2.0 || ^3.0",
+        "magento/framework": "^103.0.6",
+        "magento/module-checkout": "^100.4.6",
+        "magento/module-quote": "^101.2.6",
+        "magento/module-quote-graph-ql": "^100.4.6",
+        "magento/module-sales": "^103.0.6",
+        "magento/module-store": "^101.1.6",
+        "magento/module-store-graph-ql": "^100.4.4",
+        "inpost/magento2-module-inpost-pay": "^3.1.0"
     },
     "autoload": {
         "files": [

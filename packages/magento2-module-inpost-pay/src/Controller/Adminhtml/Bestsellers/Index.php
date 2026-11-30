@@ -11,10 +11,6 @@ class Index extends BestsellersController implements HttpGetActionInterface
 {
     public function execute(): ResultInterface
     {
-        if (!$this->isAllowed()) {
-            return $this->handleNotAllowed();
-        }
-
         $resultPage = $this->pageFactory->create();
         $resultPage->getConfig()->getTitle()->prepend(__("InPost Pay Bestseller Products List")->render());
 

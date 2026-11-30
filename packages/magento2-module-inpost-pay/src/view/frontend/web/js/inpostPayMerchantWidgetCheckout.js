@@ -6,9 +6,22 @@ define([
     'mage/url',
     'underscore',
     'ko',
+    'InPost_InPostPay/js/model/analytics-data',
     'mage/validation',
-], function (Component, $, customerData, stepNavigator, urlBuilder, _, ko) {
+], function (Component, $, customerData, stepNavigator, urlBuilder, _, ko, analyticsData) {
     'use strict';
+
+    /**
+     * Builds the analytics-data config from the widget configuration.
+     */
+    function analyticsConfig(configuration) {
+        return {
+            storageKey: configuration.analyticsStorageKey,
+            gaStreamId: configuration.gaStreamId,
+            cookieRestrictionEnabled: configuration.cookieRestrictionEnabled === '1',
+            websiteId: configuration.websiteId
+        };
+    }
 
     /**
      * @typedef {string} WidgetBasketEventHandler
@@ -70,6 +83,11 @@ define([
 
             if (!config || (config && !config.merchantClientId)) return;
 
+            if (this.configuration.enabledAnalyticsParams) {
+                analyticsData.captureUrlParams(analyticsConfig(this.configuration));
+                analyticsData.refreshCookie(analyticsConfig(this.configuration));
+            }
+
             if (this.configuration.scriptUrl && this.configuration.bindingPlace !== CHECKOUT_BINDING_PLACE) {
                 this.loadScript(this.configuration.scriptUrl, function() {
                     this.initializeWidget(this.configuration);
@@ -123,8 +141,14 @@ define([
         },
 
         bindEvents: function() {
+            var self = this;
+
             customerData.get('cart').subscribe(function (cartData) {
                 checkCartWidget(cartData);
+
+                if (self.configuration.enabledAnalyticsParams) {
+                    analyticsData.refreshCookie(analyticsConfig(self.configuration));
+                }
             });
 
             checkCartWidget(this.sectionData());
@@ -205,6 +229,11 @@ define([
                 return;
             }
 
+            if (config.enabledAnalyticsParams) {
+                analyticsData.captureUrlParams(analyticsConfig(config));
+                analyticsData.refreshCookie(analyticsConfig(config));
+            }
+
             if (config.scriptUrl) {
                 this.loadScript(config.scriptUrl, function() {
                     this.initializeWidget(config);
@@ -219,35 +248,6 @@ define([
                 var formData = {
                     form_key: $.mage.cookies.get('form_key')
                 };
-                if (self.configuration.enabledAnalyticsParams) {
-                    var gaCookie = $.mage.cookies.get('_ga');
-                    var fbc = $.mage.cookies.get('_fbc');
-                    var gclAw = $.mage.cookies.get('_gcl_aw');
-                    var ttclid = $.mage.cookies.get('ttclid');
-
-                    if (gaCookie) {
-                        try {
-                            var parts = gaCookie.split('.');
-                            if (parts.length >= 4) {
-                                formData.ga_client_id = parts[2] + '.' + parts[3];
-                            }
-                        } catch (e) {
-                            // no-op
-                        }
-                    }
-
-                    if (fbc) {
-                        formData.fbclid = fbc;
-                    }
-
-                    if (gclAw) {
-                        formData.gclid = gclAw;
-                    }
-
-                    if (ttclid) {
-                        formData.ttclid = ttclid;
-                    }
-                }
 
                 var url = urlBuilder.build('inpostizi/BasketBindingApiKey/Get');
 
@@ -298,6 +298,11 @@ define([
                 return Promise.reject(new Error('Product id not found'));
             }
 
+            // Magento product IDs are numeric; anything else must not reach the attribute selector below.
+            if (!/^\d+$/.test(String(productId))) {
+                return Promise.reject(new Error('Product id not found'));
+            }
+
             var $productInput = $('[name="product"][value="' + productId + '"]');
             var $productForm = $productInput.parent('#product_addtocart_form');
 
@@ -333,38 +338,6 @@ define([
                     var formData = {
                         form_key: $.mage.cookies.get('form_key')
                     };
-
-                    if (self.configuration.enabledAnalyticsParams) {
-                        var gaCookie = $.mage.cookies.get('_ga');
-                        var fbc = $.mage.cookies.get('_fbc');
-                        var gclAw = $.mage.cookies.get('_gcl_aw');
-                        var ttclid = $.mage.cookies.get('ttclid');
-
-                        // Derive GA client_id from the _ga cookie if possible
-                        // Example: _ga=GA1.1.1234567890.1234567890 -> client_id = 1234567890.1234567890
-                        if (gaCookie) {
-                            try {
-                                var parts = gaCookie.split('.');
-                                if (parts.length >= 4) {
-                                    formData.ga_client_id = parts[2] + '.' + parts[3];
-                                }
-                            } catch (e) {
-                                // no-op
-                            }
-                        }
-
-                        if (fbc) {
-                            formData.fbclid = fbc;
-                        }
-
-                        if (gclAw) {
-                            formData.gclid = gclAw;
-                        }
-
-                        if (ttclid) {
-                            formData.ttclid = ttclid;
-                        }
-                    }
 
                     var url = urlBuilder.build('inpostizi/BasketBindingApiKey/Get');
 

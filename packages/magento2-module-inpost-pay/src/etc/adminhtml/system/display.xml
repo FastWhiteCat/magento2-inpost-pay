@@ -64,6 +64,13 @@
                 <field id="success_page_enabled">1</field>
             </depends>
         </field>
+        <field id="placed_order_data_access_window" translate="label comment" type="text" sortOrder="52"
+               showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+            <label>Placed order data access time (minutes)</label>
+            <config_path>payment/inpost_pay/placed_order_data_access_window</config_path>
+            <comment>How long after the order is placed the browser can retrieve its data and be redirected to the success page.</comment>
+            <validate>required-entry validate-digits validate-greater-than-zero</validate>
+        </field>
         <field id="register_page_enabled" translate="label" type="select" sortOrder="60"
                showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
             <label>Show on register page</label>

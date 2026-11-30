@@ -31,13 +31,13 @@
                 <send_session_cookie>0</send_session_cookie>
                 <success_page_enabled>1</success_page_enabled>
                 <success_page_url>checkout/onepage/success</success_page_url>
+                <placed_order_data_access_window>2</placed_order_data_access_window>
                 <widget_background_color>light</widget_background_color>
                 <widget_color_variant>primary</widget_color_variant>
                 <widget_size>size-md</widget_size>
                 <widget_frame_shape>square</widget_frame_shape>
                 <izi_api_url>https://api.inpost.pl/</izi_api_url>
                 <widget_script_url>https://inpostpay-widget-v2.inpost.pl/inpostpay.widget.v2.js</widget_script_url>
-                <use_defined_payment_methods>0</use_defined_payment_methods>
                 <async_basket_export>0</async_basket_export>
                 <remove_html_and_special_chars_from_attributes>1</remove_html_and_special_chars_from_attributes>
                 <sandbox_enabled>0</sandbox_enabled>
@@ -65,13 +65,23 @@
                 <analytics_enabled>0</analytics_enabled>
                 <ga_api_url>https://www.google-analytics.com/mp/collect</ga_api_url>
                 <analytics_async_sending_enabled>0</analytics_async_sending_enabled>
-                <analytics_async_sending_enabled>0</analytics_async_sending_enabled>
                 <analytics_async_sending_cron_schedule>*/5 * * * *</analytics_async_sending_cron_schedule>
                 <sending_fbclid_enabled>0</sending_fbclid_enabled>
                 <sending_gclid_enabled>0</sending_gclid_enabled>
                 <sending_ttclid_enabled>0</sending_ttclid_enabled>
+                <sending_session_id_enabled>0</sending_session_id_enabled>
+                <sending_wbraid_enabled>0</sending_wbraid_enabled>
+                <sending_gbraid_enabled>0</sending_gbraid_enabled>
+                <sending_rtb_house_ids_enabled>0</sending_rtb_house_ids_enabled>
+                <sending_criteo_id_enabled>0</sending_criteo_id_enabled>
+                <analytics_storage_key>inpost_pay_analytics</analytics_storage_key>
+                <analytics_retention_days>30</analytics_retention_days>
+                <analytics_cleanup_cron_schedule>0 3 * * *</analytics_cleanup_cron_schedule>
                 <order_errors_handling_timeout_is_enabled>0</order_errors_handling_timeout_is_enabled>
                 <order_errors_handling_timed_out_cron_schedule>5,35 * * * *</order_errors_handling_timed_out_cron_schedule>
+                <order_errors_handling_unpaid_is_enabled>0</order_errors_handling_unpaid_is_enabled>
+                <order_errors_handling_unpaid_lifetime_minutes>240</order_errors_handling_unpaid_lifetime_minutes>
+                <order_errors_handling_unpaid_cron_schedule>*/10 * * * *</order_errors_handling_unpaid_cron_schedule>
             </inpost_pay>
         </payment>
     </default>

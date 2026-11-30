@@ -7,6 +7,7 @@ namespace InPost\InPostPay\Controller\BasketBindingApiKey;
 use InPost\InPostPay\Api\Data\InPostPayQuoteInterface;
 use InPost\InPostPay\Controller\WidgetController;
 use InPost\InPostPay\Provider\Config\AnalyticsConfigProvider;
+use InPost\InPostPay\Service\Analytics\AnalyticsDataResolver;
 use InPost\InPostPay\Service\InitBasketProcessor;
 use Magento\Checkout\Model\Session as CheckoutSession;
 use Magento\Framework\App\Action\Context;
@@ -27,7 +28,16 @@ use Psr\Log\LoggerInterface;
  */
 class Get extends WidgetController implements HttpPostActionInterface
 {
-    private const ANALYTICS_PARAM_MAX_LENGTH = 255;
+    /**
+     * Request parameters kept for themes and integrations still posting them
+     * directly; the storefront widget now supplies the analytics cookie instead.
+     */
+    private const LEGACY_REQUEST_PARAM_MAP = [
+        'ga_client_id' => 'client_id',
+        'fbclid' => 'fbclid',
+        'gclid' => 'gclid',
+        'ttclid' => 'ttclid',
+    ];
 
     /**
      * @param Context $context
@@ -39,6 +49,8 @@ class Get extends WidgetController implements HttpPostActionInterface
      * @param InitBasketProcessor $initBasketProcessor
      * @param QuoteManagement $quoteManagement
      * @param AnalyticsConfigProvider $analyticsConfigProvider
+     * @param AnalyticsDataResolver $analyticsDataResolver
+     * @SuppressWarnings(PHPMD.ExcessiveParameterList)
      */
     public function __construct(
         Context $context,
@@ -49,7 +61,8 @@ class Get extends WidgetController implements HttpPostActionInterface
         private readonly CartRepositoryInterface $quoteRepository,
         private readonly InitBasketProcessor $initBasketProcessor,
         private readonly QuoteManagement $quoteManagement,
-        private readonly AnalyticsConfigProvider $analyticsConfigProvider
+        private readonly AnalyticsConfigProvider $analyticsConfigProvider,
+        private readonly AnalyticsDataResolver $analyticsDataResolver
     ) {
         parent::__construct($context, $checkoutSession, $formKeyValidator, $jsonFactory, $logger);
     }
@@ -62,29 +75,15 @@ class Get extends WidgetController implements HttpPostActionInterface
 
         $result = [];
         try {
-            $gaClientId = null;
-            $fbclid = null;
-            $gclid = null;
-            $ttclid = null;
-
-            if ($this->analyticsConfigProvider->isAnalyticsEnabled()) {
-                $gaClientId = $this->getGaClientIdFromRequestParams();
-                $fbclid = $this->getFbclidFromRequestParams();
-                $gclid = $this->getGclidFromRequestParams();
-                $ttclid = $this->getTtclidFromRequestParams();
-            }
+            $analyticsData = $this->analyticsConfigProvider->isAnalyticsEnabled()
+                ? $this->resolveAnalyticsData()
+                : [];
 
             $quote = $this->getQuote();
             if ($quote->getId()) {
                 $quoteId = (int)$quote->getId();
                 $this->quoteRepository->getActive($quoteId);
-                $inPostPayQuote = $this->initBasketProcessor->process(
-                    $quoteId,
-                    $gaClientId,
-                    $fbclid,
-                    $gclid,
-                    $ttclid
-                );
+                $inPostPayQuote = $this->initBasketProcessor->process($quoteId, $analyticsData);
 
                 $result = [
                     self::SUCCESS_RESULT_KEY  => true,
@@ -123,83 +122,17 @@ class Get extends WidgetController implements HttpPostActionInterface
     }
 
     /**
-     * @return string|null
+     * @return array
      * @throws LocalizedException
      */
-    private function getGaClientIdFromRequestParams(): ?string
+    private function resolveAnalyticsData(): array
     {
-        $gaClientId = $this->request->getParam(InPostPayQuoteInterface::GA_CLIENT_ID);
-        $gaClientId = is_scalar($gaClientId) ? (string)$gaClientId : null;
+        $suppliedValues = [];
 
-        if ($gaClientId !== null) {
-            $this->validateAnalyticsParam(InPostPayQuoteInterface::GA_CLIENT_ID, $gaClientId);
+        foreach (self::LEGACY_REQUEST_PARAM_MAP as $requestParam => $analyticsKey) {
+            $suppliedValues[$analyticsKey] = $this->request->getParam($requestParam);
         }
 
-        return $gaClientId;
-    }
-
-    /**
-     * @return string|null
-     * @throws LocalizedException
-     */
-    private function getFbclidFromRequestParams(): ?string
-    {
-        $fbclid = $this->request->getParam(InPostPayQuoteInterface::FBCLID);
-        $fbclid = is_scalar($fbclid) ? (string)$fbclid : null;
-
-        if ($fbclid !== null) {
-            $this->validateAnalyticsParam(InPostPayQuoteInterface::FBCLID, $fbclid);
-        }
-
-        return $fbclid;
-    }
-
-    /**
-     * @return string|null
-     * @throws LocalizedException
-     */
-    private function getGclidFromRequestParams(): ?string
-    {
-        $gclid = $this->request->getParam(InPostPayQuoteInterface::GCLID);
-        $gclid = is_scalar($gclid) ? (string)$gclid : null;
-
-        if ($gclid !== null) {
-            $this->validateAnalyticsParam(InPostPayQuoteInterface::GCLID, $gclid);
-        }
-
-        return $gclid;
-    }
-
-    /**
-     * @return string|null
-     * @throws LocalizedException
-     */
-    private function getTtclidFromRequestParams(): ?string
-    {
-        $ttclid = $this->request->getParam(InPostPayQuoteInterface::TTCLID);
-        $ttclid = is_scalar($ttclid) ? (string)$ttclid : null;
-
-        if ($ttclid !== null) {
-            $this->validateAnalyticsParam(InPostPayQuoteInterface::TTCLID, $ttclid);
-        }
-
-        return $ttclid;
-    }
-
-    /**
-     * @param string $analyticsParamKey
-     * @param string $analyticsParamValue
-     * @return void
-     * @throws LocalizedException
-     */
-    private function validateAnalyticsParam(string $analyticsParamKey, string $analyticsParamValue): void
-    {
-        if (strlen($analyticsParamValue) > self::ANALYTICS_PARAM_MAX_LENGTH) {
-            throw new LocalizedException(__('Analytics param %1 is too long.', $analyticsParamKey));
-        }
-
-        if (preg_match('/^[A-Za-z0-9._-]+$/', $analyticsParamValue) !== 1) {
-            throw new LocalizedException(__('Analytics param %1 is not valid.', $analyticsParamKey));
-        }
+        return $this->analyticsDataResolver->resolve($suppliedValues);
     }
 }

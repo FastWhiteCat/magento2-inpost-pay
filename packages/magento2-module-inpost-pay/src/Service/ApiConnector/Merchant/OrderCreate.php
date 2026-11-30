@@ -9,7 +9,10 @@ use InPost\InPostPay\Exception\BasketNotFoundException;
 use InPost\InPostPay\Exception\InPostPayDigitalDeliveryException;
 use InPost\InPostPay\Exception\OrderNotCreateException;
 use InPost\InPostPay\Exception\QuoteItemOutOfStockException;
+use InPost\InPostPay\Registry\InPostShippingDiscountRegistry;
+use InPost\InPostPay\Service\Calculator\DecimalCalculator;
 use InPost\InPostPay\Service\CreateBasketNotice;
+use InPost\InPostPay\Service\Shipping\ShippingMethodResolver;
 use Throwable;
 use InPost\InPostPay\Api\ApiConnector\Merchant\OrderCreateInterface;
 use InPost\InPostPay\Api\Data\Merchant\Order\AcceptedConsentInterface;
@@ -54,7 +57,9 @@ class OrderCreate implements OrderCreateInterface
         private readonly EventManager $eventManager,
         private readonly CreateBasketNotice $createBasketNotice,
         private readonly UpdateInPostBasketEvent $updateInPostBasketEvent,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly InPostShippingDiscountRegistry $shippingDiscountRegistry,
+        private readonly ShippingMethodResolver $shippingMethodResolver
     ) {
     }
 
@@ -101,6 +106,7 @@ class OrderCreate implements OrderCreateInterface
                     $invoiceDetails
                 );
 
+                $this->registerShippingDiscount($quote, $inPostOrder);
                 $this->orderValidator->validate($quote, $inPostPayQuote, $inPostOrder);
                 $order = $this->orderProcessor->execute($quote, $inPostPayQuote, $inPostOrder);
                 $inPostOrder = $this->prepareInPostOrderFromMagentoOrder($order);
@@ -151,6 +157,45 @@ class OrderCreate implements OrderCreateInterface
             $this->addBasketNoticeError($orderDetails->getBasketId(), $e->getMessage());
             throw new InPostPayInternalException();
         }
+    }
+
+    private function registerShippingDiscount(Quote $quote, OrderInterface $inPostOrder): void
+    {
+        $requestedTotalShippingDiscount = 0.0;
+        foreach ($inPostOrder->getOrderDetails()->getInpostDiscounts() as $discount) {
+            $requestedTotalShippingDiscount = DecimalCalculator::add(
+                $requestedTotalShippingDiscount,
+                $discount->getDiscount()
+            );
+        }
+
+        if ($requestedTotalShippingDiscount <= 0.0) {
+            return;
+        }
+
+        try {
+            $shippingMethod = $this->shippingMethodResolver->getSelectedShippingMethod($quote, $inPostOrder);
+            $selectedShippingMethodCode = sprintf(
+                '%s_%s',
+                $shippingMethod->getCarrierCode(),
+                $shippingMethod->getMethodCode()
+            );
+            $originalShippingPrice = (float)$shippingMethod->getPriceInclTax();
+        } catch (LocalizedException $e) {
+            $this->logger->error(
+                'Failed to resolve shipping method for InPost order creation. Reason: ' . $e->getMessage()
+            );
+
+            return;
+        }
+
+        $this->shippingDiscountRegistry->set(
+            $inPostOrder->getOrderDetails()->getBasketId(),
+            $originalShippingPrice,
+            $requestedTotalShippingDiscount,
+            $selectedShippingMethodCode,
+            $inPostOrder->getOrderDetails()->getInpostDiscounts()
+        );
     }
 
     private function combineInPostOrder(

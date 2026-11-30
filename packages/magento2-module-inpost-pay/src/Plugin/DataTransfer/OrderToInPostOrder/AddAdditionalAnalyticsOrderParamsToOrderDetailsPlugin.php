@@ -7,6 +7,7 @@ namespace InPost\InPostPay\Plugin\DataTransfer\OrderToInPostOrder;
 use InPost\InPostPay\Api\Data\InPostPayOrderInterface;
 use InPost\InPostPay\Api\Data\Merchant\OrderInterface;
 use InPost\InPostPay\Api\InPostPayOrderRepositoryInterface;
+use InPost\InPostPay\Provider\Analytics\SendableAnalyticsParamsProvider;
 use InPost\InPostPay\Provider\Config\AnalyticsConfigProvider;
 use InPost\InPostPay\Service\DataTransfer\OrderToInPostOrder\OrderToInPostOrderOrderDetailsDataTransfer;
 use Magento\Framework\Exception\NoSuchEntityException;
@@ -20,11 +21,13 @@ class AddAdditionalAnalyticsOrderParamsToOrderDetailsPlugin
      * @param AnalyticsConfigProvider $analyticsConfigProvider
      * @param InPostPayOrderRepositoryInterface $inPostPayOrderRepository
      * @param AdditionalOrderParametersInterfaceFactory $additionalOrderParametersInterfaceFactory
+     * @param SendableAnalyticsParamsProvider $sendableAnalyticsParamsProvider
      */
     public function __construct(
         private readonly AnalyticsConfigProvider $analyticsConfigProvider,
         private readonly InPostPayOrderRepositoryInterface $inPostPayOrderRepository,
-        private readonly AdditionalOrderParametersInterfaceFactory $additionalOrderParametersInterfaceFactory
+        private readonly AdditionalOrderParametersInterfaceFactory $additionalOrderParametersInterfaceFactory,
+        private readonly SendableAnalyticsParamsProvider $sendableAnalyticsParamsProvider
     ) {
     }
 
@@ -70,41 +73,14 @@ class AddAdditionalAnalyticsOrderParamsToOrderDetailsPlugin
         int $storeId
     ): array {
         $additionalOrderParameters = [];
-        $clientId = $inPostPayOrder->getGaClientId();
-        $fbclid = $inPostPayOrder->getFbclid();
-        $gclid = $inPostPayOrder->getGclid();
-        $ttclid = $inPostPayOrder->getTtclid();
+        $sendableParams = $this->sendableAnalyticsParamsProvider->getParams($inPostPayOrder, $storeId, true);
 
-        if ($clientId) {
-            /** @var AdditionalOrderParametersInterface $clientIdAdditionalOrderParameter */
-            $clientIdAdditionalOrderParameter = $this->additionalOrderParametersInterfaceFactory->create();
-            $clientIdAdditionalOrderParameter->setKey(InPostPayOrderInterface::CLIENT_ID);
-            $clientIdAdditionalOrderParameter->setValue($clientId);
-            $additionalOrderParameters[] = $clientIdAdditionalOrderParameter;
-        }
-
-        if ($fbclid && $this->analyticsConfigProvider->isSendingFbclidEnabled($storeId)) {
-            /** @var AdditionalOrderParametersInterface $clientIdAdditionalOrderParameter */
-            $fbclidAdditionalOrderParameter = $this->additionalOrderParametersInterfaceFactory->create();
-            $fbclidAdditionalOrderParameter->setKey(InPostPayOrderInterface::FBCLID);
-            $fbclidAdditionalOrderParameter->setValue($fbclid);
-            $additionalOrderParameters[] = $fbclidAdditionalOrderParameter;
-        }
-
-        if ($gclid && $this->analyticsConfigProvider->isSendingGclidEnabled($storeId)) {
-            /** @var AdditionalOrderParametersInterface $clientIdAdditionalOrderParameter */
-            $gclidAdditionalOrderParameter = $this->additionalOrderParametersInterfaceFactory->create();
-            $gclidAdditionalOrderParameter->setKey(InPostPayOrderInterface::GCLID);
-            $gclidAdditionalOrderParameter->setValue($gclid);
-            $additionalOrderParameters[] = $gclidAdditionalOrderParameter;
-        }
-
-        if ($ttclid && $this->analyticsConfigProvider->isSendingTtclidEnabled($storeId)) {
-            /** @var AdditionalOrderParametersInterface $ttclidAdditionalOrderParameter */
-            $ttclidAdditionalOrderParameter = $this->additionalOrderParametersInterfaceFactory->create();
-            $ttclidAdditionalOrderParameter->setKey(InPostPayOrderInterface::TTCLID);
-            $ttclidAdditionalOrderParameter->setValue($ttclid);
-            $additionalOrderParameters[] = $ttclidAdditionalOrderParameter;
+        foreach ($sendableParams as $key => $value) {
+            /** @var AdditionalOrderParametersInterface $additionalOrderParameter */
+            $additionalOrderParameter = $this->additionalOrderParametersInterfaceFactory->create();
+            $additionalOrderParameter->setKey($key);
+            $additionalOrderParameter->setValue($value);
+            $additionalOrderParameters[] = $additionalOrderParameter;
         }
 
         return $additionalOrderParameters;

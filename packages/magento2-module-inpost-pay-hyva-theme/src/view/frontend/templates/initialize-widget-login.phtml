@@ -1,17 +1,14 @@
 <?php
 
-use Hyva\Theme\Model\ViewModelRegistry;
 use InPost\InPostPay\ViewModel\Widget;
 use Magento\Framework\Escaper;
+use Magento\Framework\View\Element\AbstractBlock;
 use Magento\Framework\View\Element\Template;
 
-/** @var ViewModelRegistry $viewModels */
 /** @var Template $block */
-/** @var Widget $widgetViewModel */
 /** @var Escaper $escaper */
 
-$widgetViewModel = $viewModels->require(Widget::class);
-
+/** @var Widget $widgetViewModel */
 $widgetViewModel = $block->getData('widget_view_model');
 if (!$widgetViewModel->isEnabled() || !$widgetViewModel->isEnabledOnLoginPage()) {
     return;
@@ -20,9 +17,10 @@ if (!$widgetViewModel->isEnabled() || !$widgetViewModel->isEnabledOnLoginPage())
 $bindingPlace = $block->getBindingPlace();
 $layoutConfig = $widgetViewModel->getLayoutConfig();
 $widgetWrapperClass = "inpay-widget-wrapper";
+$scriptBlock = $block->getChildBlock('inpost.hyva.widget.login.script');
 ?>
 
-<?= $block->getChildBlock('inpost.hyva.widget.login.script')->toHtml() ?>
+<?= $scriptBlock instanceof AbstractBlock ? $scriptBlock->toHtml() : '' ?>
 
 <div x-data="initializeInpostPay_<?= $escaper->escapeJs($bindingPlace) ?>()"
     @private-content-loaded.window="receiveCustomerData($event.detail.data)"

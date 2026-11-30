@@ -20,16 +20,22 @@ class SignatureValidator implements SignatureValidatorInterface
     private const SIGNATURE_INCORRECT = 0;
     private const SIGNATURE_VALIDATION_ERROR = -1;
     private const REQUEST_TTL_IN_SECONDS = 240;
+    private const ALLOWED_CLOCK_SKEW_IN_SECONDS = 60;
     private const PUBLIC_KEY_HEADER = '-----BEGIN PUBLIC KEY-----';
     private const PUBLIC_KEY_ENDING = '-----END PUBLIC KEY-----';
 
     /**
      * @param PublicKeyProvider $publicKeyProvider
      * @param LoggerInterface $logger
+     * @param int $requestTtlInSeconds How long after its timestamp a signed request is still accepted.
+     * @param int $allowedClockSkewInSeconds How far in the future a signature timestamp may be, to tolerate
+     *                                       the merchant server clock running behind InPost's.
      */
     public function __construct(
         private readonly PublicKeyProvider $publicKeyProvider,
-        private readonly LoggerInterface $logger
+        private readonly LoggerInterface $logger,
+        private readonly int $requestTtlInSeconds = self::REQUEST_TTL_IN_SECONDS,
+        private readonly int $allowedClockSkewInSeconds = self::ALLOWED_CLOCK_SKEW_IN_SECONDS
     ) {
     }
 
@@ -141,16 +147,34 @@ class SignatureValidator implements SignatureValidatorInterface
      */
     private function validateSignatureLifetime(string $requestSignatureTimestamp): void
     {
+        $signatureTimestamp = strtotime($requestSignatureTimestamp);
+        if ($signatureTimestamp === false) {
+            throw new AuthorizationException(__('Invalid signature timestamp'), null, Response::STATUS_CODE_401);
+        }
+
         $currentDateTime = new DateTime('now', new DateTimeZone("UTC"));
         $currentTimestamp = strtotime($currentDateTime->format(DateTime::ATOM));
 
-        if (strtotime($requestSignatureTimestamp) + self::REQUEST_TTL_IN_SECONDS < $currentTimestamp) {
+        if ($signatureTimestamp + $this->requestTtlInSeconds < $currentTimestamp) {
             $validationErrorMsg = __('Signature is no longer valid');
+
+            throw new AuthorizationException($validationErrorMsg, null, Response::STATUS_CODE_401);
+        }
+
+        if ($signatureTimestamp - $this->allowedClockSkewInSeconds > $currentTimestamp) {
+            $validationErrorMsg = __('Signature timestamp is too far in the future');
 
             throw new AuthorizationException($validationErrorMsg, null, Response::STATUS_CODE_401);
         }
     }
 
+    /**
+     * @param string $requestSignatureTimestamp
+     * @param string $requestPublicKeyVersion
+     * @param string $requestBody
+     * @return string
+     * @throws AuthorizationException
+     */
     private function calculateSignature(
         string $requestSignatureTimestamp,
         string $requestPublicKeyVersion,
@@ -160,7 +184,11 @@ class SignatureValidator implements SignatureValidatorInterface
         try {
             $externalMerchantId = $this->publicKeyProvider->getMerchantExternalId($requestPublicKeyVersion);
         } catch (LocalizedException $e) {
-            $externalMerchantId = '';
+            throw new AuthorizationException(
+                __('Could not obtain merchant external ID for public key version "%1".', $requestPublicKeyVersion),
+                $e,
+                Response::STATUS_CODE_401
+            );
         }
 
         $dataToHash = [
@@ -190,12 +218,21 @@ class SignatureValidator implements SignatureValidatorInterface
         return $key;
     }
 
+    /**
+     * @param string $version
+     * @return string
+     * @throws AuthorizationException
+     */
     private function getPublicKeyBase64ByVersion(string $version): string
     {
         try {
             return $this->publicKeyProvider->getPublicKeyBase64($version);
         } catch (LocalizedException $e) {
-            return '';
+            throw new AuthorizationException(
+                __('Could not obtain public key for version "%1". Reason: %2', $version, $e->getMessage()),
+                $e,
+                Response::STATUS_CODE_401
+            );
         }
     }
 }

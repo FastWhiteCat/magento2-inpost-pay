@@ -18,7 +18,10 @@ use Magento\Quote\Model\Quote;
 
 class UpdateInPostBasketAfterAddProductEventObserver implements ObserverInterface
 {
-    private ?InPostPayQuoteInterface $inPostPayQuote = null;
+    /**
+     * @var array<int, InPostPayQuoteInterface|null>
+     */
+    private array $inPostPayQuotes = [];
 
     public function __construct(
         private readonly InPostPayQuoteRepositoryInterface $inPostPayQuoteRepository,
@@ -35,11 +38,23 @@ class UpdateInPostBasketAfterAddProductEventObserver implements ObserverInterfac
     public function execute(Observer $observer): void
     {
         $cart = $observer->getEvent()->getData('cart');
-        if ($cart instanceof Cart) {
-            $quote = $cart->getQuote();
-            if ($quote instanceof Quote && $this->canSync($quote)) {
+        if (!$cart instanceof Cart) {
+            return;
+        }
+
+        $quote = $cart->getQuote();
+        if (!$quote instanceof Quote) {
+            return;
+        }
+
+        $quoteId = (int)(is_scalar($quote->getId()) ? $quote->getId() : null);
+
+        try {
+            if ($this->canSync($quote)) {
                 $this->updateInPostBasketEvent->execute($quote);
             }
+        } finally {
+            $this->clearInPostPayQuoteCache($quoteId);
         }
     }
 
@@ -68,16 +83,25 @@ class UpdateInPostBasketAfterAddProductEventObserver implements ObserverInterfac
 
     private function getInPostPayQuoteByQuoteId(int $quoteId): ?InPostPayQuoteInterface
     {
-        if ($this->inPostPayQuote === null) {
+        if ($quoteId <= 0) {
+            return null;
+        }
+
+        if (!array_key_exists($quoteId, $this->inPostPayQuotes)) {
             try {
                 $inPostPayQuote = $this->inPostPayQuoteRepository->getByQuoteId($quoteId);
             } catch (NoSuchEntityException | LocalizedException $e) {
                 $inPostPayQuote = null;
             }
 
-            $this->inPostPayQuote = $inPostPayQuote;
+            $this->inPostPayQuotes[$quoteId] = $inPostPayQuote;
         }
 
-        return $this->inPostPayQuote;
+        return $this->inPostPayQuotes[$quoteId];
+    }
+
+    private function clearInPostPayQuoteCache(int $quoteId): void
+    {
+        unset($this->inPostPayQuotes[$quoteId]);
     }
 }

@@ -53,6 +53,8 @@
                 type="InPost\InPostPay\Model\Data\Merchant\Order\OrderDetails"/>
     <preference for="InPost\InPostPay\Api\Data\Merchant\Order\OrderDetails\AdditionalOrderParametersInterface"
                 type="InPost\InPostPay\Model\Data\Merchant\Order\OrderDetails\AdditionalOrderParameters"/>
+    <preference for="InPost\InPostPay\Api\Data\Merchant\Order\OrderDetails\InPostDiscountInterface"
+                type="InPost\InPostPay\Model\Data\Merchant\Order\OrderDetails\InPostDiscount"/>
     <preference for="InPost\InPostPay\Api\Data\Merchant\Basket\QuantityUpdateInterface"
                 type="InPost\InPostPay\Model\Data\Merchant\Basket\QuantityUpdate"/>
     <preference for="InPost\InPostPay\Api\Data\Merchant\Basket\Product\QuantityChangeInterface"
@@ -139,8 +141,6 @@
                 type="InPost\InPostPay\Model\Data\Merchant\Basket\PromotionAvailable"/>
     <preference for="InPost\InPostPay\Api\Data\Merchant\Basket\PromotionAvailable\DetailsInterface"
                 type="InPost\InPostPay\Model\Data\Merchant\Basket\PromotionAvailable\Details"/>
-    <preference for="InPost\InPostPay\Api\Data\InPostPayAvailablePaymentMethodInterface"
-                type="InPost\InPostPay\Model\InPostPayAvailablePaymentMethod"/>
     <preference for="InPost\InPostPay\Api\Data\InPostPayCheckoutAgreementInterface"
                 type="InPost\InPostPay\Model\InPostPayCheckoutAgreement"/>
     <preference for="InPost\InPostPay\Api\Data\InPostPayCheckoutAgreementStoreInterface"
@@ -149,8 +149,6 @@
                 type="InPost\InPostPay\Model\InPostPayCheckoutAgreementRepository"/>
     <preference for="InPost\InPostPay\Api\InPostPayCheckoutAgreementStoreRepositoryInterface"
                 type="InPost\InPostPay\Model\InPostPayCheckoutAgreementStoreRepository"/>
-    <preference for="InPost\InPostPay\Api\InPostPayAvailablePaymentMethodRepositoryInterface"
-                type="InPost\InPostPay\Model\InPostPayAvailablePaymentMethodRepository"/>
     <preference for="InPost\InPostPay\Api\ApiConnector\InPostPayLogsByDateInterface"
                 type="InPost\InPostPay\Service\ApiConnector\InPostPayLogsByDate"/>
     <preference for="InPost\InPostPay\Api\Data\Merchant\Logs\InPostPayLogInterface"
@@ -161,6 +159,10 @@
                 type="InPost\InPostPay\Model\InPostPayBestsellerProductRepository"/>
     <preference for="InPost\InPostPay\Api\Provider\PolishRegionProviderInterface"
                 type="InPost\InPostPay\Provider\PolishRegionProvider"/>
+    <preference for="InPost\InPostPay\Api\Data\Order\InpostDiscounts\InpostDiscountsDataObjectInterface"
+                type="InPost\InPostPay\Model\Data\Order\InpostDiscounts\InpostDiscounts"/>
+    <preference for="InPost\InPostPay\Api\Data\Order\InpostDiscounts\InpostDiscountDataObjectInterface"
+                type="InPost\InPostPay\Model\Data\Order\InpostDiscounts\InpostDiscount"/>
 
     <!-- Grid data source and collections -->
     <virtualType name="InPost\InPostPay\Model\ResourceModel\InPostPayBestsellerProduct\Grid\Collection"
@@ -178,7 +180,6 @@
             </argument>
         </arguments>
     </type>
-
     <type name="Magento\CheckoutAgreements\Api\CheckoutAgreementsRepositoryInterface">
         <plugin name="update_checkout_agreement_version"
                 type="InPost\InPostPay\Plugin\CheckoutAgreementsRepository\UpdateCheckoutAgreementsVersionPlugin" />
@@ -264,10 +265,6 @@
     <type name="InPost\InPostPay\Model\Request">
         <plugin name="InPost_InPostPay::addMagentoModuleVersionHeaderPlugin"
                 type="InPost\InPostPay\Plugin\Model\Request\AddMagentoModuleVersionHeaderPlugin" />
-    </type>
-    <type name="Magento\InventoryReservationsApi\Model\AppendReservationsInterface">
-        <plugin name="InPost_InPostPay::checkProductIsSaleableAndUpdateInPostPayBestsellerProductPlugin"
-                type="InPost\InPostPay\Plugin\InventoryReservations\CheckProductIsSaleableAndUpdateInPostPayBestsellerProductPlugin" />
     </type>
     <type name="Magento\Sales\Api\OrderCustomerDelegateInterface">
         <plugin name="InPost_InPostPay::changeNewCustomerDelegateDataPlugin"
@@ -392,7 +389,9 @@
                 <item name="save_accepted_consents" xsi:type="object">InPost\InPostPay\Service\Order\Updater\Steps\SaveAcceptedConsentsStep</item>
                 <item name="update_payment_title" xsi:type="object">InPost\InPostPay\Service\Order\Updater\Steps\UpdatePaymentTitleStep</item>
                 <item name="update_free_order_payment" xsi:type="object">InPost\InPostPay\Service\Order\Updater\Steps\UpdateFreeOrderPayment</item>
+                <item name="add_inpost_discounts_comment" xsi:type="object">InPost\InPostPay\Service\Order\Updater\Steps\AddInpostDiscountsComment</item>
             </argument>
+            <argument name="logger" xsi:type="object">InPost\InPostPay\Logger\InPostPayLogger</argument>
         </arguments>
     </type>
     <type name="InPost\InPostPay\Model\Data\Order\Analytics\Event\PurchaseEventDataBuilder">
@@ -462,6 +461,11 @@
             </argument>
         </arguments>
     </virtualType>
+    <type name="InPost\InPostPay\Validator\PlacedOrderAccessValidator">
+        <arguments>
+            <argument name="logger" xsi:type="object">InPost\InPostPay\Logger\InPostPayLogger</argument>
+        </arguments>
+    </type>
     <type name="InPost\InPostPay\ViewModel\Widget">
         <arguments>
             <argument name="logger" xsi:type="object">InPost\InPostPay\Logger\InPostPayLogger</argument>
@@ -628,11 +632,6 @@
         </arguments>
     </type>
     <type name="InPost\InPostPay\Service\DataTransfer\QuoteToBasket\QuoteToBasketPromoCodesDataTransfer">
-        <arguments>
-            <argument name="logger" xsi:type="object">InPost\InPostPay\Logger\InPostPayLogger</argument>
-        </arguments>
-    </type>
-    <type name="InPost\InPostPay\Service\Order\Creator\OrderProcessor">
         <arguments>
             <argument name="logger" xsi:type="object">InPost\InPostPay\Logger\InPostPayLogger</argument>
         </arguments>
@@ -882,6 +881,16 @@
             <argument name="logger" xsi:type="object">InPost\InPostPay\Logger\InPostPayLogger</argument>
         </arguments>
     </type>
+    <type name="InPost\InPostPay\Cron\CancelUnpaidOrders">
+        <arguments>
+            <argument name="logger" xsi:type="object">InPost\InPostPay\Logger\InPostPayLogger</argument>
+        </arguments>
+    </type>
+    <type name="InPost\InPostPay\Service\Order\UnpaidOrder\UnpaidOrderCanceler">
+        <arguments>
+            <argument name="logger" xsi:type="object">InPost\InPostPay\Logger\InPostPayLogger</argument>
+        </arguments>
+    </type>
     <type name="InPost\InPostPay\Observer\SaveRefundTransactionMappingAfterCreditmemoCommit">
         <arguments>
             <argument name="logger" xsi:type="object">InPost\InPostPay\Logger\InPostPayLogger</argument>
@@ -890,6 +899,117 @@
     <type name="InPost\InPostPay\Service\ApiConnector\BasketBindingDelete">
         <arguments>
             <argument name="logger" xsi:type="object">InPost\InPostPay\Logger\InPostPayLogger</argument>
+        </arguments>
+    </type>
+    <type name="InPost\InPostPay\Service\Order\Updater\Steps\AddInpostDiscountsComment">
+        <arguments>
+            <argument name="logger" xsi:type="object">InPost\InPostPay\Logger\InPostPayLogger</argument>
+        </arguments>
+    </type>
+    <type name="InPost\InPostPay\Plugin\ApiConnector\Merchant\RegisterMobileAppBasketEventPlugin">
+        <arguments>
+            <argument name="logger" xsi:type="object">InPost\InPostPay\Logger\InPostPayLogger</argument>
+        </arguments>
+    </type>
+    <type name="InPost\InPostPay\Plugin\ApiConnector\Merchant\RegisterMobileAppOrderPlugin">
+        <arguments>
+            <argument name="logger" xsi:type="object">InPost\InPostPay\Logger\InPostPayLogger</argument>
+        </arguments>
+    </type>
+    <virtualType name="InPost\InPostPay\Model\Analytics\ClientIdAnalyticsCodeHandler" type="InPost\InPostPay\Model\Analytics\AnalyticsCodeHandler">
+        <arguments>
+            <argument name="code" xsi:type="string">client_id</argument>
+            <argument name="pattern" xsi:type="string"><![CDATA[/^[A-Za-z0-9._-]+$/]]></argument>
+            <argument name="maxLength" xsi:type="number">255</argument>
+            <argument name="configPath" xsi:type="string"></argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="InPost\InPostPay\Model\Analytics\SessionIdAnalyticsCodeHandler" type="InPost\InPostPay\Model\Analytics\AnalyticsCodeHandler">
+        <arguments>
+            <argument name="code" xsi:type="string">session_id</argument>
+            <argument name="pattern" xsi:type="string"><![CDATA[/^[0-9]+$/]]></argument>
+            <argument name="maxLength" xsi:type="number">32</argument>
+            <argument name="configPath" xsi:type="string">payment/inpost_pay/sending_session_id_enabled</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="InPost\InPostPay\Model\Analytics\FbclidAnalyticsCodeHandler" type="InPost\InPostPay\Model\Analytics\AnalyticsCodeHandler">
+        <arguments>
+            <argument name="code" xsi:type="string">fbclid</argument>
+            <argument name="pattern" xsi:type="string"><![CDATA[/^[A-Za-z0-9._-]+$/]]></argument>
+            <argument name="maxLength" xsi:type="number">255</argument>
+            <argument name="configPath" xsi:type="string">payment/inpost_pay/sending_fbclid_enabled</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="InPost\InPostPay\Model\Analytics\GclidAnalyticsCodeHandler" type="InPost\InPostPay\Model\Analytics\AnalyticsCodeHandler">
+        <arguments>
+            <argument name="code" xsi:type="string">gclid</argument>
+            <argument name="pattern" xsi:type="string"><![CDATA[/^[A-Za-z0-9._-]+$/]]></argument>
+            <argument name="maxLength" xsi:type="number">255</argument>
+            <argument name="configPath" xsi:type="string">payment/inpost_pay/sending_gclid_enabled</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="InPost\InPostPay\Model\Analytics\TtclidAnalyticsCodeHandler" type="InPost\InPostPay\Model\Analytics\AnalyticsCodeHandler">
+        <arguments>
+            <argument name="code" xsi:type="string">ttclid</argument>
+            <argument name="pattern" xsi:type="string"><![CDATA[/^[A-Za-z0-9._-]+$/]]></argument>
+            <argument name="maxLength" xsi:type="number">255</argument>
+            <argument name="configPath" xsi:type="string">payment/inpost_pay/sending_ttclid_enabled</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="InPost\InPostPay\Model\Analytics\WbraidAnalyticsCodeHandler" type="InPost\InPostPay\Model\Analytics\AnalyticsCodeHandler">
+        <arguments>
+            <argument name="code" xsi:type="string">wbraid</argument>
+            <argument name="pattern" xsi:type="string"><![CDATA[/^[A-Za-z0-9._~-]+$/]]></argument>
+            <argument name="maxLength" xsi:type="number">255</argument>
+            <argument name="configPath" xsi:type="string">payment/inpost_pay/sending_wbraid_enabled</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="InPost\InPostPay\Model\Analytics\GbraidAnalyticsCodeHandler" type="InPost\InPostPay\Model\Analytics\AnalyticsCodeHandler">
+        <arguments>
+            <argument name="code" xsi:type="string">gbraid</argument>
+            <argument name="pattern" xsi:type="string"><![CDATA[/^[A-Za-z0-9._~-]+$/]]></argument>
+            <argument name="maxLength" xsi:type="number">255</argument>
+            <argument name="configPath" xsi:type="string">payment/inpost_pay/sending_gbraid_enabled</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="InPost\InPostPay\Model\Analytics\RtbUidAnalyticsCodeHandler" type="InPost\InPostPay\Model\Analytics\AnalyticsCodeHandler">
+        <arguments>
+            <argument name="code" xsi:type="string">rtb_uid</argument>
+            <argument name="pattern" xsi:type="string"><![CDATA[/^[A-Za-z0-9._~:-]+$/]]></argument>
+            <argument name="maxLength" xsi:type="number">255</argument>
+            <argument name="configPath" xsi:type="string">payment/inpost_pay/sending_rtb_house_ids_enabled</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="InPost\InPostPay\Model\Analytics\RtbLidAnalyticsCodeHandler" type="InPost\InPostPay\Model\Analytics\AnalyticsCodeHandler">
+        <arguments>
+            <argument name="code" xsi:type="string">rtb_lid</argument>
+            <argument name="pattern" xsi:type="string"><![CDATA[/^[A-Za-z0-9._~:-]+$/]]></argument>
+            <argument name="maxLength" xsi:type="number">255</argument>
+            <argument name="configPath" xsi:type="string">payment/inpost_pay/sending_rtb_house_ids_enabled</argument>
+        </arguments>
+    </virtualType>
+    <virtualType name="InPost\InPostPay\Model\Analytics\GumCallerIdAnalyticsCodeHandler" type="InPost\InPostPay\Model\Analytics\AnalyticsCodeHandler">
+        <arguments>
+            <argument name="code" xsi:type="string">gum_caller_id</argument>
+            <argument name="pattern" xsi:type="string"><![CDATA[/^[A-Za-z0-9._~:%+=\/-]+$/]]></argument>
+            <argument name="maxLength" xsi:type="number">1024</argument>
+            <argument name="configPath" xsi:type="string">payment/inpost_pay/sending_criteo_id_enabled</argument>
+        </arguments>
+    </virtualType>
+    <type name="InPost\InPostPay\Model\Analytics\AnalyticsCodeHandlerPool">
+        <arguments>
+            <argument name="handlers" xsi:type="array">
+                <item name="client_id" xsi:type="object">InPost\InPostPay\Model\Analytics\ClientIdAnalyticsCodeHandler</item>
+                <item name="session_id" xsi:type="object">InPost\InPostPay\Model\Analytics\SessionIdAnalyticsCodeHandler</item>
+                <item name="fbclid" xsi:type="object">InPost\InPostPay\Model\Analytics\FbclidAnalyticsCodeHandler</item>
+                <item name="gclid" xsi:type="object">InPost\InPostPay\Model\Analytics\GclidAnalyticsCodeHandler</item>
+                <item name="ttclid" xsi:type="object">InPost\InPostPay\Model\Analytics\TtclidAnalyticsCodeHandler</item>
+                <item name="wbraid" xsi:type="object">InPost\InPostPay\Model\Analytics\WbraidAnalyticsCodeHandler</item>
+                <item name="gbraid" xsi:type="object">InPost\InPostPay\Model\Analytics\GbraidAnalyticsCodeHandler</item>
+                <item name="rtb_uid" xsi:type="object">InPost\InPostPay\Model\Analytics\RtbUidAnalyticsCodeHandler</item>
+                <item name="rtb_lid" xsi:type="object">InPost\InPostPay\Model\Analytics\RtbLidAnalyticsCodeHandler</item>
+                <item name="gum_caller_id" xsi:type="object">InPost\InPostPay\Model\Analytics\GumCallerIdAnalyticsCodeHandler</item>
+            </argument>
         </arguments>
     </type>
 </config>

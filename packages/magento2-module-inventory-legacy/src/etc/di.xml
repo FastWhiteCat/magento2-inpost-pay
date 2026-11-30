@@ -1,0 +1,22 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="InPost\InventoryApi\Api\Data\StockItemConfigurationInterface"
+                type="InPost\InventoryLegacy\Model\Data\StockItemConfiguration"/>
+    <preference for="InPost\InventoryApi\Api\GetSalableQtyInterface"
+                type="InPost\InventoryLegacy\Model\GetSalableQty"/>
+    <preference for="InPost\InventoryApi\Api\GetSalableQtyWithReservationsInterface"
+                type="InPost\InventoryLegacy\Model\GetSalableQtyWithReservations"/>
+    <preference for="InPost\InventoryApi\Api\GetStockItemConfigurationInterface"
+                type="InPost\InventoryLegacy\Model\GetStockItemConfiguration"/>
+    <preference for="InPost\InventoryApi\Api\IsProductManagedInStockInterface"
+                type="InPost\InventoryLegacy\Model\IsProductManagedInStock"/>
+    <preference for="InPost\InventoryApi\Api\IsProductSalableForRequestedQtyInterface"
+                type="InPost\InventoryLegacy\Model\IsProductSalableForRequestedQty"/>
+    <preference for="InPost\InventoryApi\Api\FlushInventoryCacheForProductsInterface"
+                type="InPost\InventoryLegacy\Model\FlushInventoryCacheForProducts"/>
+    <preference for="InPost\InventoryApi\Api\ResolveStockIdByWebsiteInterface"
+                type="InPost\InventoryLegacy\Model\ResolveStockIdByWebsite"/>
+    <preference for="InPost\InventoryApi\Api\AddStockStatusToProductCollectionInterface"
+                type="InPost\InventoryLegacy\Model\AddStockStatusToProductCollection"/>
+</config>

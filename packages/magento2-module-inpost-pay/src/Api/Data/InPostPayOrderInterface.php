@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace InPost\InPostPay\Api\Data;
 
 use InPost\InPostPay\Api\Data\Merchant\Order\AcceptedConsentInterface;
+use InPost\InPostPay\Api\Data\Order\InpostDiscounts\InpostDiscountsDataObjectInterface;
 use Magento\Framework\Exception\LocalizedException;
 use InPost\InPostPay\Api\Data\Merchant\Basket\PhoneNumberInterface;
 
@@ -23,12 +24,8 @@ interface InPostPayOrderInterface
     public const PHONE = 'phone';
     public const PHONE_NUMBER = 'phone';
     public const COURIER_NOTE = 'courier_note';
-    public const GA_CLIENT_ID = 'ga_client_id';
-    public const CLIENT_ID = 'client_id';
-    public const FBCLID = 'fbclid';
-    public const GCLID = 'gclid';
-    public const TTCLID = 'ttclid';
     public const SERIALIZED_ANALYTICS_DATA = 'serialized_analytics_data';
+    public const SERIALIZED_INPOST_DISCOUNTS_DATA = 'serialized_inpost_discounts_data';
     public const ANALYTICS_SENT_AT = 'analytics_sent_at';
     public const DELIVERY_OPTIONS = 'delivery_options';
     public const ACCEPTED_CONSENTS = 'accepted_consents';
@@ -41,6 +38,10 @@ interface InPostPayOrderInterface
     public const UPDATED_AT = 'updated_at';
     public const IS_TIMED_OUT = 'is_timed_out';
     public const IS_TIME_OUT_HANDLED = 'is_time_out_handled';
+    public const CUSTOMER_ASSIGNED_BY_EMAIL = 'customer_assigned_by_email';
+    public const UNPAID_CANCELED_AT = 'unpaid_canceled_at';
+    public const UNPAID_CANCEL_SYNC_STATUS = 'unpaid_cancel_sync_status';
+    public const UNPAID_CANCEL_SYNC_ATTEMPTS = 'unpaid_cancel_sync_attempts';
 
     public function getInPostPayOrderId(): ?int;
     public function setInPostPayOrderId(int $inPostPayOrderId): InPostPayOrderInterface;
@@ -77,20 +78,13 @@ interface InPostPayOrderInterface
     public function getDigitalDeliveryEmail(): ?string;
     public function setDigitalDeliveryEmail(?string $digitalDeliveryEmail): InPostPayOrderInterface;
 
-    public function getGaClientId(): ?string;
-    public function setGaClientId(?string $gaClientId): InPostPayOrderInterface;
-
-    public function getFbclid(): ?string;
-    public function setFbclid(?string $fbclid): InPostPayOrderInterface;
-
-    public function getGclid(): ?string;
-    public function setGclid(?string $gclid): InPostPayOrderInterface;
-
-    public function getTtclid(): ?string;
-    public function setTtclid(?string $ttclid): InPostPayOrderInterface;
-
     public function getSerializedAnalyticsData(): ?string;
     public function setSerializedAnalyticsData(?string $serializedAnalyticsData): InPostPayOrderInterface;
+
+    public function getSerializedInpostDiscountsData(): ?string;
+    public function setSerializedInpostDiscountsData(?string $serializedInpostDiscountsData): InPostPayOrderInterface;
+
+    public function getInpostDiscountsDataObject(): ?InpostDiscountsDataObjectInterface;
 
     public function getAnalyticsSentAt(): ?string;
     public function setAnalyticsSentAt(?string $analyticsSentAt): InPostPayOrderInterface;
@@ -161,4 +155,48 @@ interface InPostPayOrderInterface
      * @return InPostPayOrderInterface
      */
     public function setIsTimeOutHandled(bool $isTimeOutHandled): InPostPayOrderInterface;
+
+    /**
+     * @return bool
+     */
+    public function isCustomerAssignedByEmail(): bool;
+
+    /**
+     * @param bool $customerAssignedByEmail
+     * @return InPostPayOrderInterface
+     */
+    public function setCustomerAssignedByEmail(bool $customerAssignedByEmail): InPostPayOrderInterface;
+
+    /**
+     * @return string|null
+     */
+    public function getUnpaidCanceledAt(): ?string;
+
+    /**
+     * @param string|null $unpaidCanceledAt
+     * @return InPostPayOrderInterface
+     */
+    public function setUnpaidCanceledAt(?string $unpaidCanceledAt): InPostPayOrderInterface;
+
+    /**
+     * @return int
+     */
+    public function getUnpaidCancelSyncStatus(): int;
+
+    /**
+     * @param int $unpaidCancelSyncStatus
+     * @return InPostPayOrderInterface
+     */
+    public function setUnpaidCancelSyncStatus(int $unpaidCancelSyncStatus): InPostPayOrderInterface;
+
+    /**
+     * @return int
+     */
+    public function getUnpaidCancelSyncAttempts(): int;
+
+    /**
+     * @param int $unpaidCancelSyncAttempts
+     * @return InPostPayOrderInterface
+     */
+    public function setUnpaidCancelSyncAttempts(int $unpaidCancelSyncAttempts): InPostPayOrderInterface;
 }

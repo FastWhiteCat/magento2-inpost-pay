@@ -10,14 +10,13 @@ use InPost\InPostPay\Provider\Config\IziApiConfigProvider;
 use InPost\InPostPay\Service\ApiConnector\TokenGenerator;
 use Laminas\Http\Client as HttpClient;
 use Laminas\Http\Request as HttpRequest;
-use Magento\Analytics\Model\Connector\Http\JsonConverter;
 
 class BasketRequest extends Request implements RequestInterface
 {
     private const BASKET_ID_PARAM = 'basket_id';
 
     protected string $method = HttpRequest::METHOD_PUT;
-    protected ?string $contentType = JsonConverter::CONTENT_MEDIA_TYPE;
+    protected ?string $contentType = 'application/json';
 
     protected string $uri = '/v2/izi/basket/{basket_id}';
 

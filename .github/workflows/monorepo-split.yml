@@ -11,79 +11,103 @@ on:
         required: true
         type: string
 
-permissions:
-  contents: read
+permissions: {}
+
+concurrency:
+  group: monorepo-split-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
 
 jobs:
+  packages:
+    name: List packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: refs/tags/${{ env.TAG }}
+          persist-credentials: false
+
+      - name: List packages
+        id: list
+        run: |
+          list=$(find packages -mindepth 1 -maxdepth 1 -type d -name 'magento2-module-*' -printf '%f\n' | sort | jq -R . | jq -sc .)
+          echo "list=${list}" >> "$GITHUB_OUTPUT"
+
   split:
-    runs-on: ubuntu-latest
-    env:
-      TAG: ${{ inputs.tag || github.ref_name }}
+    name: Split ${{ matrix.package }}
+    needs: packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
     strategy:
       fail-fast: false
       matrix:
-        package:
-          - local_path: packages/magento2-module-restrictions
-            split_repo: magento2-module-restrictions
-          - local_path: packages/magento2-module-inpost-pay
-            split_repo: magento2-module-inpost-pay
-          - local_path: packages/magento2-module-inpost-pay-graph-ql
-            split_repo: magento2-module-inpost-pay-graph-ql
-          - local_path: packages/magento2-module-inpost-pay-commerce
-            split_repo: magento2-module-inpost-pay-commerce
-          - local_path: packages/magento2-module-restrictions-commerce
-            split_repo: magento2-module-restrictions-commerce
-          - local_path: packages/magento2-module-inpost-pay-hyva-checkout
-            split_repo: magento2-module-inpost-pay-hyva-checkout
-          - local_path: packages/magento2-module-inpost-pay-hyva-theme
-            split_repo: magento2-module-inpost-pay-hyva-theme
-          - local_path: packages/magento2-module-restrictions-graph-ql
-            split_repo: magento2-module-restrictions-graph-ql
-          - local_path: packages/magento2-module-inventory-api
-            split_repo: magento2-module-inventory-api
-          - local_path: packages/magento2-module-inventory-msi
-            split_repo: magento2-module-inventory-msi
-          - local_path: packages/magento2-module-inventory-legacy
-            split_repo: magento2-module-inventory-legacy
+        package: ${{ fromJson(needs.packages.outputs.list) }}
+    env:
+      PACKAGE: ${{ matrix.package }}
+      SANDBOX: ${{ github.repository == 'FastWhiteCat/magento2-inpost-pay-sandbox' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
+          persist-credentials: false
+
+      - name: Resolve split target
+        id: target
+        run: |
+          if [ "$SANDBOX" = "true" ]; then
+            repo="magento2-sandbox-${PACKAGE#magento2-}"
+          else
+            repo="$PACKAGE"
+          fi
+          echo "repo=${repo}" >> "$GITHUB_OUTPUT"
+          echo "Split target: ${GITHUB_REPOSITORY_OWNER}/${repo}, tag ${TAG}"
 
       - name: Load secrets from 1Password
-        uses: 1password/load-secrets-action@v3
+        uses: 1password/load-secrets-action@70062d7a876d3eb6334754fa26efd2fbd90c32f2 # v5.0.1
         with:
           export-env: true
+          version: 2.42.0
         env:
-          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }}
-          SPLIT_APP_ID: op://project-inpostpay/inpostpay--github-app/App ID
-          SPLIT_APP_PRIVATE_KEY: op://project-inpostpay/inpostpay--github-app/inpost-pay-management.2026-03-24.private-key.pem
+          OP_SERVICE_ACCOUNT_TOKEN: ${{ secrets.OP_SERVICE_ACCOUNT_TOKEN }} # zizmor: ignore[secrets-outside-env] 1Password service account token scoped to one vault; the split must run on every push without an approval gate
+          SPLIT_APP_ID: ${{ env.SANDBOX == 'true' && 'op://project-inpostpay-sandbox/inpostpay-sandbox--github-app/app-id' || 'op://project-inpostpay/inpostpay--github-app/App ID' }}
+          SPLIT_APP_PRIVATE_KEY: ${{ env.SANDBOX == 'true' && 'op://project-inpostpay-sandbox/inpostpay-sandbox--github-app/private key' || 'op://project-inpostpay/inpostpay--github-app/inpost-pay-management.2026-03-24.private-key.pem' }}
 
       - name: Generate GitHub App token
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         id: app-token
         with:
           app-id: ${{ env.SPLIT_APP_ID }}
           private-key: ${{ env.SPLIT_APP_PRIVATE_KEY }}
           owner: ${{ github.repository_owner }}
+          repositories: ${{ steps.target.outputs.repo }}
+          permission-contents: write
 
-      - name: Split and push ${{ matrix.package.split_repo }}
+      - name: Refuse private-to-public push
         env:
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          TARGET: ${{ github.repository_owner }}/${{ steps.target.outputs.repo }}
+          SOURCE_PRIVATE: ${{ github.event.repository.private }}
         run: |
-          git config --local --unset-all http.https://github.com/.extraheader || true
-
-          TAG="${{ env.TAG }}"
-
-          # Check if this package exists at the tagged commit
-          if ! git ls-tree --name-only "${TAG}" -- "${{ matrix.package.local_path }}" | grep -q .; then
-            echo "Package ${{ matrix.package.local_path }} does not exist at tag ${TAG}, skipping"
-            exit 0
+          target_private=$(gh api "repos/${TARGET}" --jq .private)
+          if [ "$SOURCE_PRIVATE" = "true" ] && [ "$target_private" != "true" ]; then
+            echo "::error::Refusing to push from private ${GITHUB_REPOSITORY} to public ${TARGET}"
+            exit 1
           fi
 
-          SHA=$(git subtree split --prefix=${{ matrix.package.local_path }} "${TAG}")
-          git remote add split "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository_owner }}/${{ matrix.package.split_repo }}.git"
-
-          # Push the tag (split SHA, not monorepo SHA)
-          git tag -f "split-${TAG}" "${SHA}"
-          git push split "refs/tags/split-${TAG}:refs/tags/${TAG}" --force
+      - name: Split and push tag
+        env:
+          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
+          TARGET: ${{ github.repository_owner }}/${{ steps.target.outputs.repo }}
+        run: |
+          SHA=$(git subtree split --prefix="packages/${PACKAGE}" "refs/tags/${TAG}")
+          git push "https://x-access-token:${GITHUB_TOKEN}@github.com/${TARGET}.git" "${SHA}:refs/tags/${TAG}" --force

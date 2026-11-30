@@ -11,11 +11,8 @@
             "country_prefix": true,
             "phone": true,
             "courier_note": true,
-            "ga_client_id": true,
-            "fbclid": true,
-            "gclid": true,
-            "ttclid": true,
             "serialized_analytics_data": true,
+            "serialized_inpost_discounts_data": true,
             "analytics_sent_at": true,
             "delivery_options": true,
             "accepted_consents": true,
@@ -27,7 +24,17 @@
             "created_at": true,
             "updated_at": true,
             "order_with_invoice": true,
-            "inpost_pay_invoice_email": true
+            "inpost_pay_invoice_email": true,
+            "customer_assigned_by_email": true,
+            "unpaid_canceled_at": true,
+            "unpaid_cancel_sync_status": true,
+            "unpaid_cancel_sync_attempts": true
+        },
+        "index": {
+            "INPOST_PAY_ORDER_BASKET_BINDING_API_KEY": true,
+            "INPOST_PAY_ORDER_IS_TIMED_OUT_IS_TIME_OUT_HANDLED": true,
+            "INPOST_PAY_ORDER_ANALYTICS_SENT_AT": true,
+            "INPOST_PAY_ORDER_UNPAID_CANCEL_SYNC_STATUS": true
         },
         "constraint": {
             "PRIMARY": true,
@@ -51,17 +58,14 @@
             "name": true,
             "surname": true,
             "cart_version": true,
-            "ga_client_id": true,
-            "fbclid": true,
-            "gclid": true,
-            "ttclid": true,
             "created_at": true,
             "updated_at": true,
             "session_cookie": true
         },
         "index": {
             "INPOST_PAY_QUOTE_INPOST_BASKET_ID": true,
-            "INPOST_PAY_QUOTE_BASKET_ID": true
+            "INPOST_PAY_QUOTE_BASKET_ID": true,
+            "INPOST_PAY_QUOTE_BASKET_BINDING_API_KEY": true
         },
         "constraint": {
             "PRIMARY": true,
@@ -161,6 +165,35 @@
             "INPOST_PAY_CHECKOUT_AGREEMENT_STORE_AGREEMENT_ID_STORE_ID": true,
             "INPOST_PAY_CHKT_AGRT_STORE_AGRT_ID_INPOST_PAY_CHKT_AGRT_AGRT_ID": true,
             "INPOST_PAY_CHECKOUT_AGREEMENT_STORE_STORE_ID_STORE_STORE_ID": true
+        }
+    },
+    "inpost_pay_basket_analytics": {
+        "column": {
+            "record_id": true,
+            "basket_id": true,
+            "code": true,
+            "analytics_data": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "INPOST_PAY_BASKET_ANALYTICS_BASKET_ID_CODE": true
+        },
+        "index": {
+            "INPOST_PAY_BASKET_ANALYTICS_UPDATED_AT": true
+        }
+    },
+    "inpost_pay_refund_transaction": {
+        "column": {
+            "mapping_id": true,
+            "creditmemo_id": true,
+            "refund_external_transaction_id": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "FK_0E2D6248915F5F6BB9212E4B77372BCC": true,
+            "INPOST_PAY_REFUND_TRANSACTION_REFUND_EXTERNAL_TRANSACTION_ID": true
         }
     }
 }

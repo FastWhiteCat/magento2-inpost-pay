@@ -20,16 +20,21 @@ class DeleteBindingAfterCheckoutPlacedOrderObserver extends DeleteBindingAfterPl
     public function execute(Observer $observer): void
     {
         $order = $observer->getEvent()->getData('order');
+        if (!$order instanceof Order) {
+            return;
+        }
+
         $registeredBasketId = $this->orderCreationRegistry->registry();
 
-        if ($order instanceof Order
-            && $registeredBasketId === null
-            && $this->canSync($order)
-        ) {
-            parent::execute($observer);
-            $this->logger->debug(
-                'Remaining InPost Pay Basket Binding has been deleted after the order was placed via checkout.'
-            );
+        try {
+            if ($registeredBasketId === null && $this->canSync($order)) {
+                parent::execute($observer);
+                $this->logger->debug(
+                    'Remaining InPost Pay Basket Binding has been deleted after the order was placed via checkout.'
+                );
+            }
+        } finally {
+            $this->clearInPostPayQuoteCache((int)(is_scalar($order->getQuoteId()) ? $order->getQuoteId() : null));
         }
     }
 }

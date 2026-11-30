@@ -28,7 +28,7 @@ class QuoteToBasketSummaryDataTransfer implements QuoteToBasketDataTransferInter
         $summary = $this->transferQuoteSummary($quote, $basket);
         $summary->setCurrency($quote->getQuoteCurrencyCode());
         $summary->setBasketAdditionalInformation('');
-        $summary->setPaymentType($this->iziApiConfigProvider->getAcceptedPaymentTypes());
+        $summary->setPaymentType([]);
 
         $basketExpirationDate = $this->calculateBasketExpirationDate();
         if ($basketExpirationDate) {
@@ -48,9 +48,11 @@ class QuoteToBasketSummaryDataTransfer implements QuoteToBasketDataTransferInter
     {
         $address = $quote->isVirtual() ? $quote->getBillingAddress() : $quote->getShippingAddress();
         $discountInclTax = DecimalCalculator::round((float)$address->getDiscountAmount());
-        $discountExclTax = DecimalCalculator::add(
-            (float)$address->getDiscountAmount(),
-            (float)$address->getDiscountTaxCompensationAmount()
+        $discountExclTax = DecimalCalculator::round(
+            DecimalCalculator::add(
+                (float)$address->getDiscountAmount(),
+                (float)$address->getDiscountTaxCompensationAmount()
+            )
         );
 
         $regularPriceInclTax = $this->getTotalQuoteItemsRegularPrice($quote, true);
@@ -110,7 +112,7 @@ class QuoteToBasketSummaryDataTransfer implements QuoteToBasketDataTransferInter
 
         $promoPriceInclTax = DecimalCalculator::round($subTotalIncTax);
         $promoPriceExclTax = DecimalCalculator::round($subTotalExcTax);
-        $promoPriceTax = DecimalCalculator::sub($subTotalIncTax, $subTotalExcTax);
+        $promoPriceTax = DecimalCalculator::sub($promoPriceInclTax, $promoPriceExclTax);
 
         $summary = $basket->getSummary();
         $this->fillSummaryWithPrices(

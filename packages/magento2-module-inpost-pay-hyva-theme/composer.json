@@ -1,6 +1,6 @@
 {
     "name": "inpost/magento2-module-inpost-pay-hyva-theme",
-    "description": "Module integrates InPost Pay Mobile application with Magento store. Implementation for Hyva Theme",
+    "description": "Module integrates InPost Pay Mobile application with Magento store. Implementation for Hyvä Theme",
     "type": "magento2-module",
     "license": ["CC-BY-NC-ND-4.0"],
     "require": {
@@ -9,8 +9,8 @@
         "monolog/monolog": "*",
         "psr/log": "*",
         "guzzlehttp/guzzle": "*",
-        "inpost/magento2-module-inpost-pay": ">=2.4.0",
-        "inpost/magento2-module-restrictions": ">=2.1.0",
+        "inpost/magento2-module-inpost-pay": ">=3.1.0",
+        "inpost/magento2-module-restrictions": ">=3.1.0",
         "hyva-themes/magento2-default-theme": "*"
     },
     "autoload": {
@@ -24,6 +24,6 @@
     "keywords": [
         "magento2",
         "inpostpay",
-        "hyva"
+        "hyvä"
     ]
 }
