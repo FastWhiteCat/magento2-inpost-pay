@@ -26,6 +26,32 @@
                 <field id="analytics_async_sending_enabled">1</field>
             </depends>
         </field>
+        <field id="analytics_storage_key" translate="label comment" type="text" sortOrder="4" showInDefault="1" showInWebsite="1" canRestore="1">
+            <label>Analytics Data Storage Key</label>
+            <comment>Names both the browser localStorage entry and the cookie carrying analytics data to the backend.</comment>
+            <config_path>payment/inpost_pay/analytics_storage_key</config_path>
+            <validate>validate-code</validate>
+            <depends>
+                <field id="analytics_enabled">1</field>
+            </depends>
+        </field>
+        <field id="analytics_retention_days" translate="label comment" type="text" sortOrder="6" showInDefault="1" canRestore="1">
+            <label>Analytics Data Retention (days)</label>
+            <comment>Collected identifiers are removed once not updated for this many days.</comment>
+            <config_path>payment/inpost_pay/analytics_retention_days</config_path>
+            <validate>required-entry validate-digits validate-greater-than-zero</validate>
+            <depends>
+                <field id="analytics_enabled">1</field>
+            </depends>
+        </field>
+        <field id="analytics_cleanup_cron_schedule" translate="label comment" type="text" sortOrder="7" showInDefault="1" canRestore="1">
+            <label>Analytics Data Cleanup CRON Schedule</label>
+            <comment>0 3 * * * for example causes this CRON to run every day at 3 AM</comment>
+            <config_path>payment/inpost_pay/analytics_cleanup_cron_schedule</config_path>
+            <depends>
+                <field id="analytics_enabled">1</field>
+            </depends>
+        </field>
         <field id="ga_measurement_id" translate="label" type="text" sortOrder="20"
                showInDefault="1" showInWebsite="1" canRestore="1">
             <label>Google Analytics Measurement ID</label>
@@ -73,6 +99,51 @@
             <label>Enable Sending ttclid Param</label>
             <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
             <config_path>payment/inpost_pay/sending_ttclid_enabled</config_path>
+            <depends>
+                <field id="analytics_enabled">1</field>
+            </depends>
+        </field>
+        <field id="sending_session_id_enabled" translate="label" type="select" sortOrder="50"
+               showInDefault="1" showInWebsite="1" canRestore="1">
+            <label>Enable Sending session_id Param</label>
+            <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+            <config_path>payment/inpost_pay/sending_session_id_enabled</config_path>
+            <depends>
+                <field id="analytics_enabled">1</field>
+            </depends>
+        </field>
+        <field id="sending_wbraid_enabled" translate="label" type="select" sortOrder="55"
+               showInDefault="1" showInWebsite="1" canRestore="1">
+            <label>Enable Sending wbraid Param</label>
+            <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+            <config_path>payment/inpost_pay/sending_wbraid_enabled</config_path>
+            <depends>
+                <field id="analytics_enabled">1</field>
+            </depends>
+        </field>
+        <field id="sending_gbraid_enabled" translate="label" type="select" sortOrder="60"
+               showInDefault="1" showInWebsite="1" canRestore="1">
+            <label>Enable Sending gbraid Param</label>
+            <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+            <config_path>payment/inpost_pay/sending_gbraid_enabled</config_path>
+            <depends>
+                <field id="analytics_enabled">1</field>
+            </depends>
+        </field>
+        <field id="sending_rtb_house_ids_enabled" translate="label" type="select" sortOrder="65"
+               showInDefault="1" showInWebsite="1" canRestore="1">
+            <label>Enable Sending RTB House IDs</label>
+            <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+            <config_path>payment/inpost_pay/sending_rtb_house_ids_enabled</config_path>
+            <depends>
+                <field id="analytics_enabled">1</field>
+            </depends>
+        </field>
+        <field id="sending_criteo_id_enabled" translate="label" type="select" sortOrder="70"
+               showInDefault="1" showInWebsite="1" canRestore="1">
+            <label>Enable Sending Criteo ID</label>
+            <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+            <config_path>payment/inpost_pay/sending_criteo_id_enabled</config_path>
             <depends>
                 <field id="analytics_enabled">1</field>
             </depends>

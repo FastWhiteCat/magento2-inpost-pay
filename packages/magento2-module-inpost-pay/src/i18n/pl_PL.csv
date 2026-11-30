@@ -99,7 +99,6 @@
 "Selected Paczkomat: %1","Wybrany Paczkomat: %1",module,InPost_InPostPay
 "InPost basket lifetime in seconds.","Czas życia koszyka InPost w sekundach.",module,InPost_InPostPay
 "Basket Lifetime","Czas życia koszyka",module,InPost_InPostPay
-"Accepted Payment Types in InPost Basket","Akceptowane Metody Płatności w aplikacji InPost",module,InPost_InPostPay
 "Card","Płatność kartą",module,InPost_InPostPay
 "Card token","Token karty",module,InPost_InPostPay
 "Google Pay","Google Pay",module,InPost_InPostPay
@@ -145,7 +144,6 @@
 "Browser ID does not match value saved in merchant quote ID: %1.","ID powiązanej przeglądarki różni się od tej zapisanej w koszyku sklepu ID: %1.",module,InPost_InPostPay
 "Cannot confirm basket. Reason: %1","Nie udało się potwierdzić koszyka. Powód: %1",module,InPost_InPostPay
 "Selected shipping method is not available [%1 %2].","Wybrana metoda dostawy jest niedostępna [%1 %2].",module,InPost_InPostPay
-"Analytics param %1 is too long.","Parametr Analityczny %1 jest zbyt długi.",module,InPost_InPostPay
 "Analytics param %1 is not valid.","Parametr Analityczny %1 jest niepoprawny.",module,InPost_InPostPay
 "Google Analytics API endpoint URL is invalid: %1","Parametr Analityczny %1 jest niepoprawny.",module,InPost_InPostPay
 "Google Analytics API request headers are invalid!","Nagłówki w żądaniu API Google Analytics są niepoprawne!",module,InPost_InPostPay
@@ -212,10 +210,6 @@
 "Something went wrong, refresh the page and try again","Coś poszło nie tak, odśwież stronę i spróbuj ponownie.",module,InPost_InPostPay
 "Product ""%1"" is not available for InPost Pay.","Produktu ""%1"" nie można kupić z InPost Pay.",module,InPost_InPostPay
 "Connecting to InPost Pay failed.","Nawiązanie połączenia z aplikacją InPost Pay nie powiodło się.",module,InPost_InPostPay
-"Synchronize payment methods","Zsynchronizuj dostępne metody płatności",module,InPost_InPostPay
-"Error occurred in payment method synchronization.","Wystąpił błąd podczas synronizacji metod płatności",module,InPost_InPostPay
-"Payment methods synchronization complete.","Synchronizacja metod płatności została ukończona",module,InPost_InPostPay
-"There was a problem with getting payment methods. Details: %1","Wystąpił problem z uzyskaniem metod płatności. Szczegóły %1 ",module,InPost_InPostPay
 "InPost Pay API refund request responded with error: %1","Żądanie zwrotu środków wysłane do API InPost Pay zwróciło bład: %1",module,InPost_InPostPay
 "Empty InPost Pay Transaction list for OrderId: %1","Lista transakcji InPost Pay jest pusta dla zamówienia: %1",module,InPost_InPostPay
 "InPost Pay API returned transaction refund status: failed. External Refund ID: %1 Description: %2","Otrzymani z API InPost Pay status zwrotu środków to: nieudany: %1. Zwenętrzny ID Zwrotu: %1 Opis: %2",module,InPost_InPostPay
@@ -224,10 +218,6 @@
 "InPost Pay order offline refund has been initialised.","Zwrot offline do zamówienia InPost Pay został zainicjowany.",module,InPost_InPostPay
 "Use order address firstname and lastname instead of customer firstname and lastname","Użyj imienia i nazwiska z adresu zamiast imienia i nazwiska klienta",module,InPost_InPostPay
 "Image role sended to InPost Pay","Rola obrazu wysyłana do InPost Pay",module,InPost_InPostPay
-"Synchronize payment methods","Zsynchronizuj dostępne metody płatności",module,InPost_InPostPay
-"Error occurred in payment method synchronization.","Wystąpił błąd podczas synronizacji metod płatności",module,InPost_InPostPay
-"Payment methods synchronization complete.","Synchronizacja metod płatności została ukończona",module,InPost_InPostPay
-"There was a problem with getting payment methods. Details: %1","Wystąpił problem z uzyskaniem metod płatności. Szczegóły %1 ",module,InPost_InPostPay
 "Enable removing special characters and HTML code from product attributes sent to InPost Pay Mobile App.","Włącz usuwanie znaków specjalnych i kodu HTML z atrybutów produktowych wysyłanych do Aplikacji Mobilnej InPost Pay",module,InPost_InPostPay
 "Coupon code has been applied","Kod został aktywowany",module,InPost_InPostPay
 "Coupon code is already activated","Kod jest już aktywowany",module,InPost_InPostPay
@@ -318,7 +308,6 @@
 "Coupon code ""%1"" expired or that promotion is not applicable to this cart.","Kod rabatowy ""%1"" wygasł lub koszyk nie spełnia warunków tej promocji",module,InPost_InPostPay
 "A maximum of 10 overriding consents will be transferred to the application","Maksymalnie do aplikacji przekazane zostanie 10 nadrzędnych zgód",module,InPost_InPostPay
 "Enable Logs Anonymisation","Włącz Anonimizację Logów",module,InPost_InPostPay
-"Define payment methods in the InPost Pay Application other than those in the contract.","Zdefiniuj metody płatności w Aplikacji InPost Pay inne niż w umowie.",module,InPost_InPostPay
 "Limit for InPost Pay Bestsellers has been reached. Try sending less products or contact InPost Pay support.","Osiągnięto limit Produktów Bestsellerowych InPost Pay. Spróbuj wysłać mniejszą ilość produktów lub skontaktuj się z Działem Wsparcia InPost Pay.",module,InPost_InPostPay
 "This option should be enabled if shipping cost is calculated using Sales Rules or customized calculations. For example, if there is a Rule conditions free delivery based on country. Cost will be calculated same way as native shipping estimation in cart at the cost of slightly lower performance.","Ta opcja powinna został włączona jeśli koszt dostaw wyliczany jest z wykorzystaniem Reguł Koszykowych bądź nienatywnych kalkulacji. Przykładowo, jeśli istnieje Reguła Koszykowa warunkująca darmową dostawę w oparciu o kraj. Koszt dostawy będzie wyliczany w sposób identyczny do natywnie przewidywanych kosztów dostawy w koszyku mając jednak negatywny wpływ na optymalizację.",module,InPost_InPostPay
 "Enable using Collect Address Totals","Włącz wykorzystanie przeliczania koszyka."
@@ -352,22 +341,58 @@
 "Cancel order","Anuluj zamówienie",module,InPost_InPostPay
 "Timed Out Orders Handling CRON Schedule","Harmonogram CRON obsługi zamówień z przekroczonym czasem żądania",module,InPost_InPostPay
 "5,35 * * * * for example causes this CRON to run every at minute 5 and 35 of each hour","5,35 * * * * przykładowo, sprawi że CRON będzie uruchamiał proces o każdej 5-tej i 35-tej minucie godziny",module,InPost_InPostPay
-"Squared","Kwadratowa"
-"Rounded","Zaokrąglona"
-"Round","Okrągła"
-"Very Small","Bardzo mały"
-"Small","Mały"
-"Medium","Średni"
-"Large","Duży"
-"Very Large","Bardzo duży"
-"Yellow","Żółty"
-"Black","Czarny"
-"Light","Jasny"
-"Dark","Ciemny"
-"Widget background color","Kolor tła widgetu"
-"Define a widget background whether it is light or dark color of elements in the widget background.","Zdefiniuj tło widżetu, czy elementy strony pod widgetem są jasne czy ciemne."
-"Widget color variant","Wariant kolorystyczny widgetu"
-"Widget size","Rozmiar widgetu"
-"Widget frame shape","Kształt ramki widgetu"
+"Squared","Kwadratowa",module,InPost_InPostPay
+"Rounded","Zaokrąglona",module,InPost_InPostPay
+"Round","Okrągła",module,InPost_InPostPay
+"Very Small","Bardzo mały",module,InPost_InPostPay
+"Small","Mały",module,InPost_InPostPay
+"Medium","Średni",module,InPost_InPostPay
+"Large","Duży",module,InPost_InPostPay
+"Very Large","Bardzo duży",module,InPost_InPostPay
+"Yellow","Żółty",module,InPost_InPostPay
+"Black","Czarny",module,InPost_InPostPay
+"Light","Jasny",module,InPost_InPostPay
+"Dark","Ciemny",module,InPost_InPostPay
+"Widget background color","Kolor tła widgetu",module,InPost_InPostPay
+"Define a widget background whether it is light or dark color of elements in the widget background.","Zdefiniuj tło widżetu, czy elementy strony pod widgetem są jasne czy ciemne.",module,InPost_InPostPay
+"Widget color variant","Wariant kolorystyczny widgetu",module,InPost_InPostPay
+"Widget size","Rozmiar widgetu",module,InPost_InPostPay
+"Widget frame shape","Kształt ramki widgetu",module,InPost_InPostPay
 "InPost Pay has confirmed the refund amount:%1 %2 for creditmemo ID:%3. External TXN: %4","InPost Pay potwierdziło dokonanie zwrotu w kwocie %1 %2 dla korekty faktury o ID: %3. Zewnętrzny numer transakcji: %4",module,InPost_InPostPay
 "InPost Pay has declined the refund amount:%1 %2 for creditmemo ID:%3. External TXN: %4","InPost Pay odrzuciło zwrot w kwocie %1 %2 dla korekty faktury o ID: %3. Zewnętrzny numer transakcji: %4",module,InPost_InPostPay
+"InPost Pay shipping discounts have been applied to this order.","Rabaty na wysyłkę InPost Pay zostały zastosowane do tego zamówienia.",module,InPost_InPostPay
+"Shipping method code: %1","Kod metody wysyłki: %1",module,InPost_InPostPay
+"Original discounts total requested by InPost Pay: %1","Łączna wartość rabatów żądanych przez InPost Pay: %1",module,InPost_InPostPay
+"Original shipping price: %1","Pierwotna cena wysyłki: %1",module,InPost_InPostPay
+"Real applied shipping discount: %1","Rzeczywisty zastosowany rabat na wysyłkę: %1",module,InPost_InPostPay
+"List of InPost requested discounts with descriptions:","Lista rabatów żądanych przez InPost wraz z opisami:",module,InPost_InPostPay
+"Type: %1, Amount: %2","Typ: %1, Kwota: %2",module,InPost_InPostPay
+"Analytics Data Storage Key","Klucz Przechowywania Danych Analitycznych",module,InPost_InPostPay
+"Names both the browser localStorage entry and the cookie carrying analytics data to the backend.","Nazwa wpisu w localStorage przeglądarki oraz ciasteczka przenoszącego dane analityczne do backendu.",module,InPost_InPostPay
+"Enable Sending session_id Param","Włącz Przekazywanie Parametru session_id",module,InPost_InPostPay
+"Enable Sending wbraid Param","Włącz Przekazywanie Parametru wbraid",module,InPost_InPostPay
+"Enable Sending gbraid Param","Włącz Przekazywanie Parametru gbraid",module,InPost_InPostPay
+"Enable Sending RTB House IDs","Włącz Przekazywanie Identyfikatorów RTB House",module,InPost_InPostPay
+"Enable Sending Criteo ID","Włącz Przekazywanie Identyfikatora Criteo",module,InPost_InPostPay
+"Analytics Data Retention (days)","Okres Przechowywania Danych Analitycznych (dni)",module,InPost_InPostPay
+"Collected identifiers are removed once not updated for this many days.","Zebrane identyfikatory są usuwane, gdy nie były aktualizowane przez tyle dni.",module,InPost_InPostPay
+"Analytics Data Cleanup CRON Schedule","Harmonogram CRON Czyszczenia Danych Analitycznych",module,InPost_InPostPay
+"0 3 * * * for example causes this CRON to run every day at 3 AM","0 3 * * * na przykład powoduje uruchomienie tego CRON-a codziennie o 3 w nocy",module,InPost_InPostPay
+"Analytics param %1 is not supported.","Parametr Analityczny %1 nie jest obsługiwany.",module,InPost_InPostPay
+"Order data is no longer available.","Dane zamówienia nie są już dostępne.",module,InPost_InPostPay
+"Placed order data access time (minutes)","Czas dostępu do danych złożonego zamówienia (minuty)",module,InPost_InPostPay
+"How long after the order is placed the browser can retrieve its data and be redirected to the success page.","Jak długo po złożeniu zamówienia przeglądarka może pobrać jego dane i zostać przekierowana na stronę z podziękowaniem.",module,InPost_InPostPay
+"Unpaid orders auto-cancellation","Automatyczne anulowanie nieopłaconych zamówień",module,InPost_InPostPay
+"Enable unpaid orders auto-cancellation","Włącz automatyczne anulowanie nieopłaconych zamówień",module,InPost_InPostPay
+"Only orders that still have the status configured for new InPost Pay orders are canceled. Timed out orders moved to another status by the timeout handling are not canceled.","Anulowane są tylko zamówienia, które nadal mają status skonfigurowany dla nowych zamówień InPost Pay. Zamówienia z przekroczonym czasem żądania, którym obsługa przekroczenia czasu zmieniła status, nie są anulowane.",module,InPost_InPostPay
+"Cancel unpaid orders after (minutes)","Anuluj nieopłacone zamówienia po (minuty)",module,InPost_InPostPay
+"Orders still unpaid after this many minutes are canceled in Magento and in InPost Pay. Allowed range: 1–1440 minutes (24 hours).","Zamówienia nieopłacone po tylu minutach są anulowane w Magento i w InPost Pay. Dozwolony zakres: 1–1440 minut (24 godziny).",module,InPost_InPostPay
+"Unpaid Orders Cancellation CRON Schedule","Harmonogram CRON anulowania nieopłaconych zamówień",module,InPost_InPostPay
+"*/10 * * * * for example causes this CRON to run every 10 minutes","*/10 * * * * na przykład powoduje uruchamianie tego CRON-a co 10 minut",module,InPost_InPostPay
+"Unpaid orders lifetime must be a whole number of minutes from %1 to %2.","Czas na opłacenie zamówienia musi być liczbą całkowitą minut od %1 do %2.",module,InPost_InPostPay
+"Order ID:%1 not found.","Nie znaleziono zamówienia o ID:%1.",module,InPost_InPostPay
+"InPost Pay: order canceled automatically because it was not paid within %1 minutes.","InPost Pay: zamówienie zostało anulowane automatycznie, ponieważ nie zostało opłacone w ciągu %1 minut.",module,InPost_InPostPay
+"Order status ""%1"" is not sent to InPost Pay as rejected.","Status zamówienia ""%1"" nie jest wysyłany do InPost Pay jako odrzucony.",module,InPost_InPostPay
+"Unpaid InPost Pay order #%1 canceled and synchronized with InPost Pay.","Nieopłacone zamówienie InPost Pay #%1 zostało anulowane i zsynchronizowane z InPost Pay.",module,InPost_InPostPay
+"InPost Pay: the cancellation could not be sent to InPost Pay after %1 attempts (last reason: %2). Manual action required: contact InPost Pay support to reject this order, otherwise the customer may still pay for it.","InPost Pay: nie udało się wysłać anulowania do InPost Pay po %1 próbach (ostatni powód: %2). Wymagane działanie: skontaktuj się z pomocą techniczną InPost Pay, aby odrzucić to zamówienie, w przeciwnym razie klient nadal może je opłacić.",module,InPost_InPostPay
+"InPost Pay: the order was canceled in Magento, but the cancellation could not be sent to InPost Pay (attempt %1 of %2, reason: %3). The customer may still be able to pay for this order in the InPost Pay app. Another attempt will be made automatically.","InPost Pay: zamówienie zostało anulowane w Magento, ale nie udało się wysłać anulowania do InPost Pay (próba %1 z %2, powód: %3). Klient nadal może mieć możliwość opłacenia tego zamówienia w aplikacji InPost Pay. Kolejna próba zostanie wykonana automatycznie.",module,InPost_InPostPay

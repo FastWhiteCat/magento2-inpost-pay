@@ -2,6 +2,31 @@
 
 All notable changes to this project will be documented in this file.
 
+## [3.1.0] - 2026-11-07
+
+### Added
+- `InPostPayAvailabilityChecker` service: checks whether a product can be bought via InPost Pay on a website (used by the InPost Pay widget and the new InPost_RestrictionsGraphQl module).
+
+### Fixed
+- Product restricted for APM on one website and for Courier on another website is no longer treated as fully restricted on the first website.
+
+**Upgrade note:** run `bin/magento cache:clean inpost_restricted_products full_page` after upgrade, so the restricted products lists and product pages cached before the fix are rebuilt.
+
+## [3.0.3] - 2026-10-07
+
+### Fixed
+- Restriction rule admin pages now require admin login and ACL permissions; delete action accepts POST only.
+- "New"/"Edit" breadcrumb shown the wrong way round on the restriction rule edit page.
+
+### Changed
+- Composer requirements made precise and fixed invalid version constraints that blocked installation.
+
+## [2.8.0] - 2026-06-23
+
+### Changed
+
+- Composer.json requirements after implementing InPost_InventoryApi module
+
 ## [2.0.0] - 2025-01-17
 
 ### Fixed

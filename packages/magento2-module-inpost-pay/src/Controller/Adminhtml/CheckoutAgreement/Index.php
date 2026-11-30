@@ -12,10 +12,6 @@ class Index extends CheckoutAgreementController implements HttpGetActionInterfac
 {
     public function execute(): ResultInterface
     {
-        if (!$this->isAllowed()) {
-            return $this->handleNotAllowed();
-        }
-
         $resultPage = $this->pageFactory->create();
         $resultPage->getConfig()->getTitle()->prepend(__("InPost Pay Terms And Conditions List")->render());
 

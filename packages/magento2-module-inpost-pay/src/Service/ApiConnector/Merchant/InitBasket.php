@@ -9,6 +9,7 @@ use InPost\InPostPay\Api\Data\Merchant\Basket\ProductInterface;
 use InPost\InPostPay\Exception\BasketNotFoundException;
 use InPost\InPostPay\Exception\ProductNotAddedException;
 use InPost\InPostPay\Exception\ProductNotFoundException;
+use InPost\InPostPay\Service\Analytics\BasketAnalyticsRepository;
 use InPost\InPostPay\Service\Cart\CartService;
 use InPost\InPostPay\Service\GetBasketId;
 use Magento\Framework\Exception\CouldNotSaveException;
@@ -46,6 +47,7 @@ class InitBasket implements InitBasketInterface
         private readonly QuoteToBasketDataTransfer $quoteToBasketDataTransfer,
         private readonly BasketInterfaceFactory $basketFactory,
         private readonly EventManager $eventManager,
+        private readonly BasketAnalyticsRepository $basketAnalyticsRepository,
         private readonly LoggerInterface $logger
     ) {
     }
@@ -206,6 +208,7 @@ class InitBasket implements InitBasketInterface
 
         if ($basketId) {
             $inPostPayQuote->setBasketId($basketId);
+            $this->basketAnalyticsRepository->reassign((string)$tempBasketId, $basketId);
         } else {
             $basketId = $tempBasketId;
         }

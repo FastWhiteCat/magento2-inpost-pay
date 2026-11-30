@@ -44,12 +44,11 @@ class UpdateOrder
             'delivery_references_list' => $this->getTrackingNumbers($order),
         ];
 
+        $status = null;
         if (!$inPostPayOrder->getOrderStatus()) {
             $orderStatus = is_scalar($order->getStatus()) ? (string)$order->getStatus() : '';
             $status = $this->getInPostPayOrderStatus($orderStatus);
             if ($status) {
-                $inPostPayOrder->setOrderStatus($status);
-                $this->inPostPayOrderRepository->save($inPostPayOrder);
                 $eventData['order_status'] = $status;
             }
         }
@@ -74,6 +73,11 @@ class UpdateOrder
             $this->logger->critical($errorMsg->render());
 
             throw new LocalizedException($errorMsg);
+        }
+
+        if ($status) {
+            $inPostPayOrder->setOrderStatus($status);
+            $this->inPostPayOrderRepository->save($inPostPayOrder);
         }
     }
 

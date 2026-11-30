@@ -24,9 +24,11 @@ class OrderToInPostOrderDiscountDataTransfer implements OrderToInPostOrderDataTr
         $orderSummedProductsBaseGrossAmount = $this->getOrderSummedProductsBaseGrossAmount($inPostOrder);
         $orderBaseGrossAmount = $this->getOrderBaseGrossAmount($inPostOrder);
 
-        $orderDiscountGrossAmount = DecimalCalculator::sub(
-            $orderSummedProductsBaseGrossAmount,
-            $orderBaseGrossAmount
+        $orderDiscountGrossAmount = DecimalCalculator::round(
+            DecimalCalculator::sub(
+                $orderSummedProductsBaseGrossAmount,
+                $orderBaseGrossAmount
+            )
         );
 
         $inPostOrder->getOrderDetails()->setOrderDiscount(abs($orderDiscountGrossAmount));

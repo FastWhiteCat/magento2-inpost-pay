@@ -12,10 +12,6 @@ class Index extends RestrictionsController implements HttpGetActionInterface
 {
     public function execute(): ResultInterface
     {
-        if (!$this->isAllowed()) {
-            return $this->handleNotAllowed();
-        }
-
         $resultPage = $this->pageFactory->create();
         $resultPage->getConfig()->getTitle()->prepend(__("InPost Restrictions Rules List")->render());
 

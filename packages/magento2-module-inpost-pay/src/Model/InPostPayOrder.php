@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace InPost\InPostPay\Model;
 
 use InPost\InPostPay\Api\Data\InPostPayOrderInterface;
-use InPost\InPostPay\Api\Data\InPostPayQuoteInterface;
 use InPost\InPostPay\Api\Data\Merchant\Basket\PhoneNumberInterface;
 use InPost\InPostPay\Api\Data\Merchant\Basket\PhoneNumberInterfaceFactory;
 use InPost\InPostPay\Api\Data\Merchant\Order\AcceptedConsentInterfaceFactory;
 use InPost\InPostPay\Api\Data\Merchant\Order\AcceptedConsentInterface;
+use InPost\InPostPay\Api\Data\Order\InpostDiscounts\InpostDiscountDataObjectInterface;
+use InPost\InPostPay\Api\Data\Order\InpostDiscounts\InpostDiscountDataObjectInterfaceFactory;
+use InPost\InPostPay\Api\Data\Order\InpostDiscounts\InpostDiscountsDataObjectInterface;
+use InPost\InPostPay\Api\Data\Order\InpostDiscounts\InpostDiscountsDataObjectInterfaceFactory;
 use Magento\Framework\Data\Collection\AbstractDb;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Model\AbstractModel;
@@ -21,6 +24,7 @@ use Magento\Framework\Serialize\SerializerInterface;
 /**
  * @SuppressWarnings(PHPMD.ExcessivePublicCount)
  * @SuppressWarnings(PHPMD.ExcessiveClassComplexity)
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
  */
 class InPostPayOrder extends AbstractModel implements InPostPayOrderInterface
 {
@@ -29,11 +33,26 @@ class InPostPayOrder extends AbstractModel implements InPostPayOrderInterface
     protected $_eventPrefix = InPostPayOrderInterface::ENTITY_NAME;
     protected $_eventObject = InPostPayOrderInterface::ENTITY_NAME;
 
+    /**
+     * @param Context $context
+     * @param Registry $registry
+     * @param PhoneNumberInterfaceFactory $phoneNumberInterfaceFactory
+     * @param AcceptedConsentInterfaceFactory $acceptedConsentFactory
+     * @param InpostDiscountsDataObjectInterfaceFactory $inpostDiscountsDataObjectFactory
+     * @param InpostDiscountDataObjectInterfaceFactory $inpostDiscountDataObjectFactory
+     * @param SerializerInterface $serializer
+     * @param AbstractResource|null $resource
+     * @param AbstractDb|null $resourceCollection
+     * @param array $data
+     * @SuppressWarnings(PHPMD.ExcessiveParameterList)
+     */
     public function __construct(
         Context $context,
         Registry $registry,
         private readonly PhoneNumberInterfaceFactory $phoneNumberInterfaceFactory,
         private readonly AcceptedConsentInterfaceFactory $acceptedConsentFactory,
+        private readonly InpostDiscountsDataObjectInterfaceFactory $inpostDiscountsDataObjectFactory,
+        private readonly InpostDiscountDataObjectInterfaceFactory $inpostDiscountDataObjectFactory,
         private readonly SerializerInterface $serializer,
         ?AbstractResource $resource = null,
         ?AbstractDb $resourceCollection = null,
@@ -263,54 +282,6 @@ class InPostPayOrder extends AbstractModel implements InPostPayOrderInterface
         return $this->setData(self::COURIER_NOTE, $courierNote);
     }
 
-    public function getGaClientId(): ?string
-    {
-        $gaClientId = $this->getData(self::GA_CLIENT_ID);
-
-        return (is_scalar($gaClientId) && !empty($gaClientId)) ? (string)$gaClientId : null;
-    }
-
-    public function setGaClientId(?string $gaClientId): InPostPayOrderInterface
-    {
-        return $this->setData(self::GA_CLIENT_ID, $gaClientId);
-    }
-
-    public function getFbclid(): ?string
-    {
-        $fbclid = $this->getData(self::FBCLID);
-
-        return (is_scalar($fbclid) && !empty($fbclid)) ? (string)$fbclid : null;
-    }
-
-    public function setFbclid(?string $fbclid): InPostPayOrderInterface
-    {
-        return $this->setData(self::FBCLID, $fbclid);
-    }
-
-    public function getGclid(): ?string
-    {
-        $gclid = $this->getData(self::GCLID);
-
-        return (is_scalar($gclid) && !empty($gclid)) ? (string)$gclid : null;
-    }
-
-    public function setGclid(?string $gclid): InPostPayOrderInterface
-    {
-        return $this->setData(self::GCLID, $gclid);
-    }
-
-    public function getTtclid(): ?string
-    {
-        $ttclid = $this->getData(self::TTCLID);
-
-        return (is_scalar($ttclid) && !empty($ttclid)) ? (string)$ttclid : null;
-    }
-
-    public function setTtclid(?string $ttclid): InPostPayOrderInterface
-    {
-        return $this->setData(self::TTCLID, $ttclid);
-    }
-
     public function isTimedOut(): bool
     {
         $isTimedOut = $this->getData(self::IS_TIMED_OUT);
@@ -335,6 +306,54 @@ class InPostPayOrder extends AbstractModel implements InPostPayOrderInterface
         return $this->setData(self::IS_TIME_OUT_HANDLED, $isTimeOutHandled);
     }
 
+    public function isCustomerAssignedByEmail(): bool
+    {
+        $customerAssignedByEmail = $this->getData(self::CUSTOMER_ASSIGNED_BY_EMAIL);
+
+        return is_scalar($customerAssignedByEmail) && (bool)$customerAssignedByEmail;
+    }
+
+    public function setCustomerAssignedByEmail(bool $customerAssignedByEmail): InPostPayOrderInterface
+    {
+        return $this->setData(self::CUSTOMER_ASSIGNED_BY_EMAIL, $customerAssignedByEmail);
+    }
+
+    public function getUnpaidCanceledAt(): ?string
+    {
+        $unpaidCanceledAt = $this->getData(self::UNPAID_CANCELED_AT);
+
+        return is_scalar($unpaidCanceledAt) ? (string)$unpaidCanceledAt : null;
+    }
+
+    public function setUnpaidCanceledAt(?string $unpaidCanceledAt): InPostPayOrderInterface
+    {
+        return $this->setData(self::UNPAID_CANCELED_AT, $unpaidCanceledAt);
+    }
+
+    public function getUnpaidCancelSyncStatus(): int
+    {
+        $syncStatus = $this->getData(self::UNPAID_CANCEL_SYNC_STATUS);
+
+        return is_scalar($syncStatus) ? (int)$syncStatus : 0;
+    }
+
+    public function setUnpaidCancelSyncStatus(int $unpaidCancelSyncStatus): InPostPayOrderInterface
+    {
+        return $this->setData(self::UNPAID_CANCEL_SYNC_STATUS, $unpaidCancelSyncStatus);
+    }
+
+    public function getUnpaidCancelSyncAttempts(): int
+    {
+        $syncAttempts = $this->getData(self::UNPAID_CANCEL_SYNC_ATTEMPTS);
+
+        return is_scalar($syncAttempts) ? (int)$syncAttempts : 0;
+    }
+
+    public function setUnpaidCancelSyncAttempts(int $unpaidCancelSyncAttempts): InPostPayOrderInterface
+    {
+        return $this->setData(self::UNPAID_CANCEL_SYNC_ATTEMPTS, $unpaidCancelSyncAttempts);
+    }
+
     public function getSerializedAnalyticsData(): ?string
     {
         $serializedData = $this->getData(self::SERIALIZED_ANALYTICS_DATA);
@@ -345,6 +364,58 @@ class InPostPayOrder extends AbstractModel implements InPostPayOrderInterface
     public function setSerializedAnalyticsData(?string $serializedAnalyticsData): InPostPayOrderInterface
     {
         return $this->setData(self::SERIALIZED_ANALYTICS_DATA, $serializedAnalyticsData);
+    }
+
+    public function getSerializedInpostDiscountsData(): ?string
+    {
+        $serializedData = $this->getData(self::SERIALIZED_INPOST_DISCOUNTS_DATA);
+
+        return (is_scalar($serializedData) && !empty($serializedData)) ? (string)$serializedData : null;
+    }
+
+    public function setSerializedInpostDiscountsData(?string $serializedInpostDiscountsData): InPostPayOrderInterface
+    {
+        return $this->setData(self::SERIALIZED_INPOST_DISCOUNTS_DATA, $serializedInpostDiscountsData);
+    }
+
+    public function getInpostDiscountsDataObject(): ?InpostDiscountsDataObjectInterface
+    {
+        $data = null;
+        $serializedData = $this->getSerializedInpostDiscountsData();
+        if (is_scalar($serializedData) && !empty($serializedData)) {
+            $data = $this->serializer->unserialize($serializedData);
+        }
+
+        if ($data === null) {
+            return null;
+        }
+
+        $originalShippingPrice = (float) ($data[InpostDiscountsDataObjectInterface::ORIGINAL_SHIPPING_PRICE] ?? 0.00);
+        $inpostDiscountTotal = (float) ($data[InpostDiscountsDataObjectInterface::INPOST_DISCOUNTS_TOTAL] ?? 0.00);
+        $realShippingDiscount = (float) ($data[InpostDiscountsDataObjectInterface::REAL_SHIPPING_DISCOUNT] ?? 0.00);
+        $shippingMethodCode = (string) ($data[InpostDiscountsDataObjectInterface::SHIPPING_METHOD_CODE] ?? '');
+        $originalInpostDiscountsData = $data[InpostDiscountsDataObjectInterface::ORIGINAL_INPOST_DISCOUNTS_DATA] ?? [];
+        $inpostDiscounts = [];
+
+        foreach ($originalInpostDiscountsData as $originalInpostDiscountData) {
+            /** @var InpostDiscountDataObjectInterface $inpostDiscountDataObject */
+            $inpostDiscountDataObject = $this->inpostDiscountDataObjectFactory->create();
+            $type = $originalInpostDiscountData[InpostDiscountDataObjectInterface::TYPE] ?? '';
+            $discount = $originalInpostDiscountData[InpostDiscountDataObjectInterface::DISCOUNT] ?? 0.00;
+            $inpostDiscountDataObject->setType($type);
+            $inpostDiscountDataObject->setDiscount($discount);
+            $inpostDiscounts[] = $inpostDiscountDataObject;
+        }
+
+        /** @var InpostDiscountsDataObjectInterface $inpostDiscountsDataObject */
+        $inpostDiscountsDataObject = $this->inpostDiscountsDataObjectFactory->create();
+        $inpostDiscountsDataObject->setInpostDiscountsTotal($inpostDiscountTotal);
+        $inpostDiscountsDataObject->setOriginalShippingPrice($originalShippingPrice);
+        $inpostDiscountsDataObject->setRealShippingDiscount($realShippingDiscount);
+        $inpostDiscountsDataObject->setShippingMethodCode($shippingMethodCode);
+        $inpostDiscountsDataObject->setOriginalInpostDiscounts($inpostDiscounts);
+
+        return $inpostDiscountsDataObject;
     }
 
     public function getAnalyticsSentAt(): ?string

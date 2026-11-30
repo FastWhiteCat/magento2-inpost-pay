@@ -15,10 +15,14 @@ use InPost\InPostPay\Exception\OrderNotFoundException;
 use InPost\InPostPay\Exception\OrderNotUpdateException;
 use InPost\InPostPay\Model\Config\Payment\TitleUpdater;
 use InPost\InPostPay\Provider\Config\GeneralConfigProvider;
+use InPost\InPostPay\Provider\Config\OrderErrorsHandling\Unpaid;
 use InPost\InPostPay\Service\GetOrderById;
 use InPost\InPostPay\Service\GetOrderByIncrementId;
+use InPost\InPostPay\Service\Order\UnpaidOrder\UnpaidOrderCanceler;
+use Magento\Framework\App\ResourceConnection;
 use Magento\Framework\Event\ManagerInterface as EventManager;
 use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Framework\Lock\LockManagerInterface;
 use Magento\Sales\Api\Data\OrderInterface;
 use Magento\Sales\Api\Data\OrderPaymentInterface;
 use Magento\Sales\Api\Data\TransactionInterface;
@@ -38,6 +42,7 @@ class OrderEvent implements OrderEventInterface
     private const INPOST_PAY_METHOD_CODE = 'inpost_pay';
     public const ORDER_STATUS_REJECTED = 'ORDER_REJECTED';
     public const ORDER_STATUS_COMPLETED = 'ORDER_COMPLETED';
+    private const ORDER_LOCK_TIMEOUT = 10;
 
     /**
      * @param InPostPayOrderRepositoryInterface $inPostPayOrderRepository
@@ -51,6 +56,9 @@ class OrderEvent implements OrderEventInterface
      * @param TransactionRepositoryInterface $transactionRepository
      * @param LoggerInterface $logger
      * @param TitleUpdater $titleUpdater
+     * @param LockManagerInterface $lockManager
+     * @param ResourceConnection $resourceConnection
+     * @param Unpaid $unpaidConfig
      * @SuppressWarnings(PHPMD.ExcessiveParameterList)
      */
     public function __construct(
@@ -64,7 +72,10 @@ class OrderEvent implements OrderEventInterface
         private readonly TransactionBuilder $transactionBuilder,
         private readonly TransactionRepositoryInterface $transactionRepository,
         private readonly LoggerInterface $logger,
-        private readonly TitleUpdater $titleUpdater
+        private readonly TitleUpdater $titleUpdater,
+        private readonly LockManagerInterface $lockManager,
+        private readonly ResourceConnection $resourceConnection,
+        private readonly Unpaid $unpaidConfig
     ) {
     }
 
@@ -87,7 +98,7 @@ class OrderEvent implements OrderEventInterface
             /** @var Order $order */
             $order = $this->getOrder($orderId);
             $this->checkIfCanProcess($order, $phoneNumber);
-            $inPostPayOrderStatus = $this->updateOrder($order, $eventData);
+            $inPostPayOrderStatus = $this->updateOrderWithLock($order, $eventData);
 
             $data = [
                 OrderUpdateInterface::ORDER_STATUS => $inPostPayOrderStatus,
@@ -160,6 +171,67 @@ class OrderEvent implements OrderEventInterface
             $this->logger->error($e->getMessage());
 
             throw $e;
+        }
+    }
+
+    /**
+     * Lock prevents processing the payment while the same order is auto-canceled by unpaid orders CRON.
+     *
+     * @param Order $order
+     * @param EventDataInterface $eventData
+     * @return string
+     * @throws OrderNotUpdateException
+     */
+    private function updateOrderWithLock(Order $order, EventDataInterface $eventData): string
+    {
+        $storeId = is_scalar($order->getStoreId()) ? (int)$order->getStoreId() : null;
+        if (!$this->unpaidConfig->isEnabledForStore($storeId)) {
+            return $this->updateOrder($order, $eventData);
+        }
+
+        $orderEntityId = is_scalar($order->getEntityId()) ? (int)$order->getEntityId() : 0;
+        $lockName = UnpaidOrderCanceler::ORDER_LOCK_PREFIX . $orderEntityId;
+
+        if (!$this->lockManager->lock($lockName, self::ORDER_LOCK_TIMEOUT)) {
+            $this->logger->error(sprintf('Order #%s is locked by another process.', (string)$order->getIncrementId()));
+
+            throw new OrderNotUpdateException();
+        }
+
+        try {
+            $this->checkIfOrderStateIsUpToDate($order, $orderEntityId);
+
+            return $this->updateOrder($order, $eventData);
+        } finally {
+            $this->lockManager->unlock($lockName);
+        }
+    }
+
+    /**
+     * Order is loaded before acquiring the lock, so its state could have been changed meanwhile by another process.
+     *
+     * @param Order $order
+     * @param int $orderEntityId
+     * @return void
+     * @throws OrderNotUpdateException
+     */
+    private function checkIfOrderStateIsUpToDate(Order $order, int $orderEntityId): void
+    {
+        $connection = $this->resourceConnection->getConnection();
+        $select = $connection->select()
+            ->from($this->resourceConnection->getTableName('sales_order'), ['state', 'status'])
+            ->where('entity_id = ?', $orderEntityId);
+        $currentData = $connection->fetchRow($select);
+
+        if (!is_array($currentData)
+            || $currentData['state'] !== $order->getState()
+            || $currentData['status'] !== $order->getStatus()
+        ) {
+            $this->logger->error(
+                sprintf('Order #%s has been changed by another process.', (string)$order->getIncrementId())
+            );
+
+            throw new OrderNotUpdateException();
         }
     }
 

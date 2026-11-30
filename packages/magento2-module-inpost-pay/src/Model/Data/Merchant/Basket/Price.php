@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace InPost\InPostPay\Model\Data\Merchant\Basket;
 
 use InPost\InPostPay\Api\Data\Merchant\Basket\PriceInterface;
+use InPost\InPostPay\Service\Calculator\DecimalCalculator;
 use Magento\Framework\Api\ExtensibleDataInterface;
 use Magento\Framework\DataObject;
 
@@ -15,9 +16,7 @@ class Price extends DataObject implements PriceInterface, ExtensibleDataInterfac
      */
     public function getNet(): float
     {
-        $net = $this->getData(self::NET);
-
-        return is_scalar($net) ? (float)$net : 0.00;
+        return $this->getAmount(self::NET);
     }
 
     /**
@@ -26,7 +25,7 @@ class Price extends DataObject implements PriceInterface, ExtensibleDataInterfac
      */
     public function setNet(float $net): void
     {
-        $this->setData(self::NET, $net);
+        $this->setData(self::NET, $this->normalizeAmount($net));
     }
 
     /**
@@ -34,9 +33,7 @@ class Price extends DataObject implements PriceInterface, ExtensibleDataInterfac
      */
     public function getGross(): float
     {
-        $gross = $this->getData(self::GROSS);
-
-        return is_scalar($gross) ? (float)$gross : 0.00;
+        return max($this->getAmount(self::GROSS), $this->getNet());
     }
 
     /**
@@ -45,7 +42,7 @@ class Price extends DataObject implements PriceInterface, ExtensibleDataInterfac
      */
     public function setGross(float $gross): void
     {
-        $this->setData(self::GROSS, $gross);
+        $this->setData(self::GROSS, $this->normalizeAmount($gross));
     }
 
     /**
@@ -53,9 +50,11 @@ class Price extends DataObject implements PriceInterface, ExtensibleDataInterfac
      */
     public function getVat(): float
     {
-        $vat = $this->getData(self::VAT);
+        if ($this->getNet() > $this->getAmount(self::GROSS)) {
+            return 0.00;
+        }
 
-        return is_scalar($vat) ? (float)$vat : 0.00;
+        return $this->getAmount(self::VAT);
     }
 
     /**
@@ -64,6 +63,26 @@ class Price extends DataObject implements PriceInterface, ExtensibleDataInterfac
      */
     public function setVat(float $vat): void
     {
-        $this->setData(self::VAT, $vat);
+        $this->setData(self::VAT, $this->normalizeAmount($vat));
+    }
+
+    /**
+     * @param string $key
+     * @return float
+     */
+    private function getAmount(string $key): float
+    {
+        $amount = $this->getData($key);
+
+        return is_scalar($amount) ? DecimalCalculator::round((float)$amount) : 0.00;
+    }
+
+    /**
+     * @param float $amount
+     * @return float
+     */
+    private function normalizeAmount(float $amount): float
+    {
+        return max(0.00, DecimalCalculator::round($amount));
     }
 }

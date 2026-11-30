@@ -5,6 +5,12 @@ type Mutation {
         fbclid: String @doc(description: "Optional Facebook click identifier (_fbc). Only processed when InPost Pay analytics tracking is enabled.")
         gclid: String @doc(description: "Optional Google Ads click identifier (_gcl_aw). Only processed when InPost Pay analytics tracking is enabled.")
         ttclid: String @doc(description: "Optional TikTok click identifier (ttclid). Only processed when InPost Pay analytics tracking is enabled.")
+        session_id: String @doc(description: "Optional GA4 session identifier. Only processed when InPost Pay analytics tracking is enabled.")
+        wbraid: String @doc(description: "Optional Google Ads wbraid click identifier. Only processed when InPost Pay analytics tracking is enabled.")
+        gbraid: String @doc(description: "Optional Google Ads gbraid click identifier. Only processed when InPost Pay analytics tracking is enabled.")
+        rtb_uid: String @doc(description: "Optional RTB House user identifier (__rtbh.uid). Only processed when InPost Pay analytics tracking is enabled.")
+        rtb_lid: String @doc(description: "Optional RTB House lead identifier (__rtbh.lid). Only processed when InPost Pay analytics tracking is enabled.")
+        gum_caller_id: String @doc(description: "Optional Criteo identifier (cto_bundle). Only processed when InPost Pay analytics tracking is enabled.")
     ): InPostPayBasketData
     @resolver(class: "InPost\\InPostPayGraphQl\\Model\\Resolver\\InPostPayInitBasketResolver")
     @doc(description:"Initiate InPost Pay basket.")
@@ -13,9 +19,11 @@ type Mutation {
 type Query {
     inPostPayGetPlacedOrderData (
         basket_binding_api_key: String! @doc(description: "InPost Pay Basket Binding API Key.")
+        cart_id: String @doc(description: "Masked cart ID of the cart bound to InPost Pay. Required for orders placed from a guest cart.")
     ): InPostPayPlacedOrderData
     @resolver(class: "InPost\\InPostPayGraphQl\\Model\\Resolver\\InPostPayGetPlacedOrderDataResolver")
     @doc(description: "This query is used to receive placed order data using basket binding API key.")
+    @cache(cacheable: false)
 }
 
 type InPostPayBasketData {
@@ -83,4 +91,13 @@ type StoreConfig {
 
     inpost_pay_analytics_enabled : Boolean
     @doc(description: "Indicates whether InPost Pay analytics tracking is enabled.")
+
+    inpost_pay_analytics_storage_key : String
+    @doc(description: "Key naming both the localStorage entry and the cookie carrying InPost Pay analytics data.")
+
+    inpost_pay_ga_measurement_id : String
+    @doc(description: "Google Analytics 4 Measurement ID, used by the frontend to locate the _ga_<STREAM_ID> session cookie.")
+
+    inpost_pay_cookie_restriction_enabled : Boolean
+    @doc(description: "Indicates whether cookie restriction (consent) mode is enabled. When true, the frontend must gate analytics data capture on the visitor's cookie consent.")
 }

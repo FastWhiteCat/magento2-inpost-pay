@@ -30,7 +30,7 @@ All packages share the same version, set manually by the tech owner via git tag.
 
 1. Add the package to `packages.tf` in `FastWhiteCat/magento2-inpost-pay-github` and merge, so Terraform creates the mirror repo.
 2. Add the mirror repo to the `inpost-pay-management` GitHub App installation (Organization settings → GitHub Apps → Configure → Repository access).
-3. Add the package to the `matrix.package` list in `split-on-push.yml` and `monorepo-split.yml`, to the path filters in `ci.yml` and `integration.yml`, and to the README package table.
+3. Add the package to the path filters and the `composer require` lists in `integration.yml`, and to the README package table. The split workflows and `ci.yml` pick up every `packages/magento2-module-*` directory on their own.
 4. After the first split, submit the mirror repo on Packagist and check that its webhook is active.
 
 ## Monorepo Split

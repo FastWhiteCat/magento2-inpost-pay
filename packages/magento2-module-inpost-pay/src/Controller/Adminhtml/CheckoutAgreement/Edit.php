@@ -6,39 +6,30 @@ namespace InPost\InPostPay\Controller\Adminhtml\CheckoutAgreement;
 
 use InPost\InPostPay\Api\Data\InPostPayCheckoutAgreementInterface;
 use InPost\InPostPay\Controller\Adminhtml\CheckoutAgreementController;
+use Magento\Backend\App\Action\Context;
 use Magento\Backend\Model\View\Result\Page;
 use Magento\Framework\App\Action\HttpGetActionInterface;
-use Magento\Framework\AuthorizationInterface;
-use Magento\Framework\Controller\Result\RedirectFactory;
 use Magento\Framework\Controller\ResultInterface;
 use Magento\Framework\Exception\LocalizedException;
-use Magento\Framework\Message\ManagerInterface;
 use Magento\Framework\View\Result\PageFactory;
 use InPost\InPostPay\Api\Data\InPostPayCheckoutAgreementInterfaceFactory;
 use InPost\InPostPay\Api\InPostPayCheckoutAgreementRepositoryInterface;
-use Magento\Framework\App\RequestInterface;
 
 class Edit extends CheckoutAgreementController implements HttpGetActionInterface
 {
     /**
+     * @param Context $context
      * @param PageFactory $pageFactory
-     * @param RedirectFactory $redirectFactory
-     * @param AuthorizationInterface $authorization
-     * @param RequestInterface $request
-     * @param ManagerInterface $messageManager
      * @param InPostPayCheckoutAgreementRepositoryInterface $inPostPayCheckoutAgreementRepository
      * @param InPostPayCheckoutAgreementInterfaceFactory $inPostPayCheckoutAgreementInterfaceFactory
      */
     public function __construct(
+        Context $context,
         PageFactory $pageFactory,
-        RedirectFactory $redirectFactory,
-        AuthorizationInterface $authorization,
-        RequestInterface $request,
-        ManagerInterface $messageManager,
         private readonly InPostPayCheckoutAgreementRepositoryInterface $inPostPayCheckoutAgreementRepository,
         private readonly InPostPayCheckoutAgreementInterfaceFactory $inPostPayCheckoutAgreementInterfaceFactory
     ) {
-        parent::__construct($pageFactory, $redirectFactory, $authorization, $request, $messageManager);
+        parent::__construct($context, $pageFactory);
     }
 
     /**

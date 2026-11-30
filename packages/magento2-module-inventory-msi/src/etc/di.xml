@@ -1,0 +1,32 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <preference for="InPost\InventoryApi\Api\Data\StockItemConfigurationInterface"
+                type="InPost\InventoryMSI\Model\Data\StockItemConfiguration"/>
+    <preference for="InPost\InventoryApi\Api\GetSalableQtyInterface"
+                type="InPost\InventoryMSI\Model\GetSalableQty"/>
+    <preference for="InPost\InventoryApi\Api\GetSalableQtyWithReservationsInterface"
+                type="InPost\InventoryMSI\Model\GetSalableQtyWithReservations"/>
+    <preference for="InPost\InventoryApi\Api\GetStockItemConfigurationInterface"
+                type="InPost\InventoryMSI\Model\GetStockItemConfiguration"/>
+    <preference for="InPost\InventoryApi\Api\IsProductManagedInStockInterface"
+                type="InPost\InventoryMSI\Model\IsProductManagedInStock"/>
+    <preference for="InPost\InventoryApi\Api\IsProductSalableForRequestedQtyInterface"
+                type="InPost\InventoryMSI\Model\IsProductSalableForRequestedQty"/>
+    <preference for="InPost\InventoryApi\Api\FlushInventoryCacheForProductsInterface"
+                type="InPost\InventoryMSI\Model\FlushInventoryCacheForProducts"/>
+    <preference for="InPost\InventoryApi\Api\ResolveStockIdByWebsiteInterface"
+                type="InPost\InventoryMSI\Model\ResolveStockIdByWebsite"/>
+    <preference for="InPost\InventoryApi\Api\AddStockStatusToProductCollectionInterface"
+                type="InPost\InventoryMSI\Model\AddStockStatusToProductCollection"/>
+
+    <type name="InPost\InventoryMSI\Plugin\InventoryReservations\CheckProductIsSaleableAndUpdateInPostPayBestsellerProductPlugin">
+        <arguments>
+            <argument name="logger" xsi:type="object">InPost\InPostPay\Logger\InPostPayLogger</argument>
+        </arguments>
+    </type>
+    <type name="Magento\InventoryReservationsApi\Model\AppendReservationsInterface">
+        <plugin name="InPost_InventoryMSI::checkProductIsSaleableAndUpdateInPostPayBestsellerProductPlugin"
+                type="InPost\InventoryMSI\Plugin\InventoryReservations\CheckProductIsSaleableAndUpdateInPostPayBestsellerProductPlugin"/>
+    </type>
+</config>

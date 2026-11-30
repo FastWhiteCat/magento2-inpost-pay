@@ -5,18 +5,15 @@
         <column xsi:type="int" name="inpost_pay_order_id" unsigned="true" nullable="false" identity="true"/>
         <column xsi:type="int" name="order_id" unsigned="true" nullable="false" identity="false"/>
         <column xsi:type="varchar" name="basket_id" length="255" nullable="true"/>
-        <column xsi:type="varchar" name="basket_binding_api_key" length="1024" nullable="false"/>
+        <column xsi:type="varchar" name="basket_binding_api_key" length="255" nullable="false"/>
         <column xsi:type="varchar" name="payment_type" length="255" nullable="true"/>
         <column xsi:type="varchar" length="255" name="locker_id" nullable="true"/>
         <column xsi:type="varchar" name="order_status" length="255" nullable="true"/>
         <column xsi:type="varchar" name="country_prefix" length="4" nullable="true"/>
         <column xsi:type="varchar" name="phone" length="12" nullable="true"/>
         <column xsi:type="varchar" name="courier_note" length="255" nullable="true"/>
-        <column xsi:type="varchar" name="ga_client_id" length="255" nullable="true" />
-        <column xsi:type="varchar" name="fbclid" length="255" nullable="true" />
-        <column xsi:type="varchar" name="gclid" length="255" nullable="true" />
-        <column xsi:type="varchar" name="ttclid" length="255" nullable="true" />
         <column xsi:type="text" name="serialized_analytics_data" nullable="true"/>
+        <column xsi:type="text" name="serialized_inpost_discounts_data" nullable="true"/>
         <column xsi:type="timestamp" name="analytics_sent_at" nullable="true"/>
         <column xsi:type="varchar" length="255" name="delivery_options" nullable="true"/>
         <column xsi:type="text" name="accepted_consents" nullable="true"/>
@@ -27,6 +24,11 @@
         <column xsi:type="varchar" length="255" name="digital_delivery_email" nullable="true"/>
         <column xsi:type="tinyint" name="is_timed_out" nullable="false" default="0"/>
         <column xsi:type="tinyint" name="is_time_out_handled" nullable="false" default="0"/>
+        <column xsi:type="tinyint" name="customer_assigned_by_email" nullable="false" default="0"/>
+        <column xsi:type="timestamp" name="unpaid_canceled_at" nullable="true"/>
+        <column xsi:type="tinyint" name="unpaid_cancel_sync_status" nullable="false" default="0"
+                comment="0 - not applicable, 1 - synced, 2 - sync pending/failed"/>
+        <column xsi:type="smallint" name="unpaid_cancel_sync_attempts" unsigned="true" nullable="false" default="0"/>
         <column xsi:type="timestamp" name="created_at" on_update="false" nullable="false" default="CURRENT_TIMESTAMP"/>
         <column xsi:type="timestamp" name="updated_at" on_update="true" nullable="false" default="CURRENT_TIMESTAMP"/>
         <constraint xsi:type="primary" referenceId="PRIMARY">
@@ -39,12 +41,25 @@
         <constraint xsi:type="unique" referenceId="UNIQUE_INPOST_PAY_ORDER_ORDER_ID">
             <column name="order_id"/>
         </constraint>
+        <index referenceId="INPOST_PAY_ORDER_BASKET_BINDING_API_KEY" indexType="btree">
+            <column name="basket_binding_api_key"/>
+        </index>
+        <index referenceId="INPOST_PAY_ORDER_IS_TIMED_OUT_IS_TIME_OUT_HANDLED" indexType="btree">
+            <column name="is_timed_out"/>
+            <column name="is_time_out_handled"/>
+        </index>
+        <index referenceId="INPOST_PAY_ORDER_ANALYTICS_SENT_AT" indexType="btree">
+            <column name="analytics_sent_at"/>
+        </index>
+        <index referenceId="INPOST_PAY_ORDER_UNPAID_CANCEL_SYNC_STATUS" indexType="btree">
+            <column name="unpaid_cancel_sync_status"/>
+        </index>
     </table>
     <table name="inpost_pay_quote" resource="default" engine="innodb">
         <column name="inpost_pay_quote_id" xsi:type="int" unsigned="true" nullable="false" identity="true" comment="Entity id"/>
         <column xsi:type="int" name="quote_id" unsigned="true" nullable="false" identity="false"/>
         <column xsi:type="varchar" name="basket_id" length="255" nullable="false"/>
-        <column xsi:type="varchar" name="basket_binding_api_key" length="1024" nullable="false"/>
+        <column xsi:type="varchar" name="basket_binding_api_key" length="255" nullable="false"/>
         <column xsi:type="varchar" name="inpost_basket_id" length="255" nullable="true"/>
         <column xsi:type="varchar" name="status" length="32" nullable="false" default="PENDING"/>
         <column xsi:type="varchar" name="phone" length="12" nullable="true"/>
@@ -55,10 +70,6 @@
         <column xsi:type="varchar" name="name" length="255" nullable="true"/>
         <column xsi:type="varchar" name="surname" length="255" nullable="true"/>
         <column xsi:type="varchar" name="cart_version" length="255" nullable="true" />
-        <column xsi:type="varchar" name="ga_client_id" length="255" nullable="true" />
-        <column xsi:type="varchar" name="fbclid" length="255" nullable="true" />
-        <column xsi:type="varchar" name="gclid" length="255" nullable="true" />
-        <column xsi:type="varchar" name="ttclid" length="255" nullable="true" />
         <column xsi:type="varchar" name="session_cookie" length="255" nullable="true" />
         <column xsi:type="timestamp" name="created_at" on_update="false" nullable="false" default="CURRENT_TIMESTAMP"/>
         <column xsi:type="timestamp" name="updated_at" on_update="true" nullable="false" default="CURRENT_TIMESTAMP"/>
@@ -77,6 +88,9 @@
         </index>
         <index referenceId="INPOST_PAY_QUOTE_BASKET_ID" indexType="btree">
             <column name="basket_id"/>
+        </index>
+        <index referenceId="INPOST_PAY_QUOTE_BASKET_BINDING_API_KEY" indexType="btree">
+            <column name="basket_binding_api_key"/>
         </index>
     </table>
     <table name="inpost_pay_checkout_agreement_version" resource="default" engine="innodb">
@@ -105,23 +119,12 @@
                     table="inpost_pay_basket_notice" column="inpost_pay_quote_id"
                     referenceTable="inpost_pay_quote" referenceColumn="inpost_pay_quote_id"
                     onDelete="CASCADE"/>
-        <constraint xsi:type="unique" referenceId="UNIQUE_INPOST_PAY_BASKET_NOTICE_BASKET_NOTICE_ID">
-            <column name="basket_notice_id"/>
-        </constraint>
         <index referenceId="INPOST_PAY_BASKET_NOTICE_INPOST_PAY_QUOTE_ID" indexType="btree">
             <column name="inpost_pay_quote_id"/>
         </index>
         <index referenceId="INPOST_PAY_BASKET_NOTICE_IS_SENT" indexType="btree">
             <column name="is_sent"/>
         </index>
-    </table>
-    <table name="inpost_pay_available_payment_method" resource="default" engine="innodb">
-        <column xsi:type="int" name="payment_method_id" unsigned="true" nullable="false" identity="true"/>
-        <column xsi:type="varchar" name="payment_code" length="255" nullable="false"/>
-        <column xsi:type="timestamp" name="created_at" on_update="false" nullable="false" default="CURRENT_TIMESTAMP"/>
-        <constraint xsi:type="unique" referenceId="UNIQUE_INPOST_PAY_AVAILABLE_PAYMENT_METHOD_PAYMENT_METHOD_ID">
-            <column name="payment_method_id"/>
-        </constraint>
     </table>
     <table name="inpost_pay_bestseller_product" resource="default" engine="innodb">
         <column xsi:type="int" name="bestseller_product_id" unsigned="true" nullable="false" identity="true"/>
@@ -204,5 +207,23 @@
         <constraint xsi:type="unique" referenceId="UNIQUE_INPOSTPAY_REFUND_TXN_EXTERNAL_ID">
             <column name="refund_external_transaction_id"/>
         </constraint>
+    </table>
+    <table name="inpost_pay_basket_analytics" resource="default" engine="innodb">
+        <column xsi:type="int" name="record_id" unsigned="true" nullable="false" identity="true"/>
+        <column xsi:type="varchar" name="basket_id" length="255" nullable="false"/>
+        <column xsi:type="varchar" name="code" length="64" nullable="false"/>
+        <column xsi:type="varchar" name="analytics_data" length="1024" nullable="false"/>
+        <column xsi:type="timestamp" name="created_at" on_update="false" nullable="false" default="CURRENT_TIMESTAMP"/>
+        <column xsi:type="timestamp" name="updated_at" on_update="true" nullable="false" default="CURRENT_TIMESTAMP"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="record_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="INPOST_PAY_BASKET_ANALYTICS_BASKET_ID_CODE">
+            <column name="basket_id"/>
+            <column name="code"/>
+        </constraint>
+        <index referenceId="INPOST_PAY_BASKET_ANALYTICS_UPDATED_AT" indexType="btree">
+            <column name="updated_at"/>
+        </index>
     </table>
 </schema>

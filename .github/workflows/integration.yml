@@ -19,21 +19,33 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: integration-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
 env:
   COMPOSER_AUTH: ${{ secrets.COMPOSER_AUTH }}
   HYVA_AUTH: ${{ secrets.HYVA_AUTH }}
 
 jobs:
   detect-changes:
+    name: Detect changed packages
+    if: github.event_name != 'schedule' || github.repository != 'FastWhiteCat/magento2-inpost-pay-sandbox'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read  # paths-filter lists the files changed in the PR
     outputs:
       packages_changed: ${{ steps.filter.outputs.changes }}
       has_os_changes: ${{ steps.check.outputs.has_os_changes }}
       has_commerce_changes: ${{ steps.check.outputs.has_commerce_changes }}
       has_hyva_changes: ${{ steps.check.outputs.has_hyva_changes }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: dorny/paths-filter@v3
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
         with:
           filters: |
@@ -62,8 +74,11 @@ jobs:
 
       - name: Check change categories
         id: check
+        env:
+          CHANGES: ${{ steps.filter.outputs.changes }}
+          EVENT_NAME: ${{ github.event_name }}
         run: |
-          changes='${{ steps.filter.outputs.changes }}'
+          changes="$CHANGES"
           has_os=false
           has_commerce=false
           has_hyva=false
@@ -79,24 +94,28 @@ jobs:
           fi
 
           # On schedule or dispatch, run everything
-          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+          if [ "$EVENT_NAME" = "schedule" ] || [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             has_os=true
             has_commerce=true
             has_hyva=true
           fi
 
-          echo "has_os_changes=$has_os" >> "$GITHUB_OUTPUT"
-          echo "has_commerce_changes=$has_commerce" >> "$GITHUB_OUTPUT"
-          echo "has_hyva_changes=$has_hyva" >> "$GITHUB_OUTPUT"
+          {
+            echo "has_os_changes=$has_os"
+            echo "has_commerce_changes=$has_commerce"
+            echo "has_hyva_changes=$has_hyva"
+          } >> "$GITHUB_OUTPUT"
 
   # Tier 1 — Every PR (representative subset)
   tier1:
+    name: Integration tier 1
     needs: detect-changes
     if: >-
       needs.detect-changes.outputs.has_os_changes == 'true' ||
       needs.detect-changes.outputs.has_commerce_changes == 'true' ||
       needs.detect-changes.outputs.has_hyva_changes == 'true'
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
@@ -110,7 +129,7 @@ jobs:
             composer_repo: 'https://mirror.mage-os.org'
             packages: os
             search: opensearch
-            db: mariadb:10.6
+            db: mariadb:10.6@sha256:75079c0fb96894284d00d035bc4bef94234814f6f6c28b79877bc69d3285d760
 
           # Magento OS 2.4.8 — PHP 8.4 — Luma — Clean
           - edition: magento-os
@@ -121,7 +140,7 @@ jobs:
             composer_repo: 'https://repo.magento.com'
             packages: os
             search: opensearch
-            db: mariadb:11.4
+            db: mariadb:11.4@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b
 
           # Magento OS 2.4.8 — PHP 8.4 — Hyva — Clean
           - edition: magento-os
@@ -132,7 +151,7 @@ jobs:
             composer_repo: 'https://repo.magento.com'
             packages: os-hyva
             search: opensearch
-            db: mariadb:11.4
+            db: mariadb:11.4@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b
 
           # Adobe Commerce 2.4.6 — PHP 8.2 — Luma — Clean
           - edition: adobe-commerce
@@ -143,7 +162,18 @@ jobs:
             composer_repo: 'https://repo.magento.com'
             packages: commerce
             search: opensearch
-            db: mariadb:10.6
+            db: mariadb:10.6@sha256:75079c0fb96894284d00d035bc4bef94234814f6f6c28b79877bc69d3285d760
+
+          # Mage OS 2.4.6 — PHP 8.2 — Luma — Clean — without MSI (InventoryLegacy)
+          - edition: mage-os
+            magento_version: '2.4.6-p9'
+            php_version: '8.2'
+            frontend: luma
+            extensions: clean
+            composer_repo: 'https://mirror.mage-os.org'
+            packages: os-no-msi
+            search: opensearch
+            db: mariadb:10.6@sha256:75079c0fb96894284d00d035bc4bef94234814f6f6c28b79877bc69d3285d760
 
     services:
       mariadb:
@@ -160,10 +190,11 @@ jobs:
           --health-retries=5
 
       opensearch:
-        image: opensearchproject/opensearch:2.19.0
+        image: opensearchproject/opensearch:2.19.0@sha256:1f8b88245a6af61e7aa500afe0e87d43401e4b33140bb47230a919428ce3f7cb
         env:
           discovery.type: single-node
-          plugins.security.disabled: 'true'
+          DISABLE_INSTALL_DEMO_CONFIG: 'true'  # 2.12+ demo installer needs an admin password otherwise
+          DISABLE_SECURITY_PLUGIN: 'true'
           OPENSEARCH_JAVA_OPTS: '-Xms512m -Xmx512m'
         ports:
           - 9200:9200
@@ -174,7 +205,7 @@ jobs:
           --health-retries=10
 
       redis:
-        image: redis:7
+        image: redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
         ports:
           - 6379:6379
         options: >-
@@ -184,10 +215,12 @@ jobs:
           --health-retries=5
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php_version }}
           extensions: bcmath, ctype, curl, dom, gd, hash, iconv, intl, mbstring, openssl, pdo_mysql, simplexml, soap, sockets, sodium, xsl, zip
@@ -196,55 +229,110 @@ jobs:
       - name: Configure Composer auth
         if: matrix.edition != 'mage-os'
         run: |
-          composer config --global http-basic.repo.magento.com \
-            "${{ fromJson(env.COMPOSER_AUTH)['http-basic']['repo.magento.com'].username }}" \
-            "${{ fromJson(env.COMPOSER_AUTH)['http-basic']['repo.magento.com'].password }}"
+          if [ -z "$COMPOSER_AUTH" ]; then
+            echo "::error::Secret COMPOSER_AUTH is not set in this repository"
+            exit 1
+          fi
+          user=$(jq -r '."http-basic"."repo.magento.com".username' <<< "$COMPOSER_AUTH")
+          pass=$(jq -r '."http-basic"."repo.magento.com".password' <<< "$COMPOSER_AUTH")
+          echo "::add-mask::$user"
+          echo "::add-mask::$pass"
+          composer config --global http-basic.repo.magento.com "$user" "$pass"
 
       - name: Configure Hyva auth
         if: matrix.frontend == 'hyva'
         run: |
-          composer config --global http-basic.hyva-themes.repo.packagist.com \
-            "${{ fromJson(env.HYVA_AUTH)['http-basic']['hyva-themes.repo.packagist.com'].username }}" \
-            "${{ fromJson(env.HYVA_AUTH)['http-basic']['hyva-themes.repo.packagist.com'].password }}"
+          if [ -z "$HYVA_AUTH" ]; then
+            echo "::error::Secret HYVA_AUTH is not set in this repository"
+            exit 1
+          fi
+          user=$(jq -r '."http-basic"."hyva-themes.repo.packagist.com".username' <<< "$HYVA_AUTH")
+          pass=$(jq -r '."http-basic"."hyva-themes.repo.packagist.com".password' <<< "$HYVA_AUTH")
+          echo "::add-mask::$user"
+          echo "::add-mask::$pass"
+          composer config --global http-basic.hyva-themes.repo.packagist.com "$user" "$pass"
 
       - name: Create Magento project
+        env:
+          COMPOSER_REPO: ${{ matrix.composer_repo }}
+          PROJECT_PACKAGE: magento/project-${{ matrix.edition == 'adobe-commerce' && 'enterprise' || 'community' }}-edition
+          MAGENTO_VERSION: ${{ matrix.magento_version }}
         run: |
           composer create-project \
-            --repository-url=${{ matrix.composer_repo }} \
-            magento/project-${{ matrix.edition == 'adobe-commerce' && 'enterprise' || 'community' }}-edition=${{ matrix.magento_version }} \
+            --repository-url="$COMPOSER_REPO" \
+            "$PROJECT_PACKAGE=$MAGENTO_VERSION" \
             magento --no-install --no-interaction
+
+          # Throwaway CI install, not a shop. Older Magento releases pin dependencies with
+          # security advisories (e.g. league/flysystem 2.x on 2.4.6), which Composer >= 2.9
+          # refuses to install by default.
+          composer --working-dir=magento config policy.advisories.block false
+          # Magento's own dev tools are not used here, and its pinned PHPUnit 9 stack no longer
+          # resolves on 2.4.6 (sebastian/comparator conflict).
+          jq 'del(."require-dev")' magento/composer.json > magento/composer.json.tmp
+          mv magento/composer.json.tmp magento/composer.json
 
       - name: Add local packages as path repositories
         working-directory: magento
         run: |
+          # Packages have no "version" (the git tag is the version). Without one a path package
+          # resolves as dev-<sha>, which fails minimum-stability and the ^X.Y constraints between
+          # our packages. Use the latest release found in the package changelogs.
+          version=$(grep -hoE '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' ../packages/magento2-module-*/CHANGELOG.md \
+            | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -n1)
+          if [ -z "$version" ]; then
+            echo "::error::No release version found in packages/*/CHANGELOG.md"
+            exit 1
+          fi
+          echo "Local packages resolve as version ${version}"
           for pkg in ../packages/magento2-module-*; do
             name=$(basename "$pkg")
-            composer config repositories."$name" path "../packages/$name"
+            package=$(jq -r .name "$pkg/composer.json")
+            composer config repositories."$name" "$(jq -nc --arg url "../packages/$name" --arg pkg "$package" --arg version "$version" \
+              '{type: "path", url: $url, options: {versions: {($pkg): $version}}}')"
           done
 
       - name: Install OS packages
         if: matrix.packages == 'os' || matrix.packages == 'os-hyva'
         working-directory: magento
         run: |
-          packages=()
-          for p in restrictions restrictions-graph-ql inventory-api inventory-msi inpost-pay inpost-pay-graph-ql; do
-            if [ -d "../packages/magento2-module-$p" ]; then
-              packages+=("inpost/magento2-module-$p:*")
-            fi
-          done
-          composer require --no-update "${packages[@]}"
+          composer require --no-update \
+            inpost/magento2-module-restrictions:* \
+            inpost/magento2-module-restrictions-graph-ql:* \
+            inpost/magento2-module-inventory-api:* \
+            inpost/magento2-module-inventory-msi:* \
+            inpost/magento2-module-inpost-pay:* \
+            inpost/magento2-module-inpost-pay-graph-ql:*
+
+      - name: Install OS packages without MSI
+        if: matrix.packages == 'os-no-msi'
+        working-directory: magento
+        run: |
+          # Drop Magento MSI: the product metapackage pulls every Magento_Inventory* module through it
+          # (composer config cannot set "replace", so edit composer.json directly)
+          jq '.replace["magento/inventory-metapackage"] = "*"' composer.json > composer.json.tmp
+          mv composer.json.tmp composer.json
+          composer require --no-update \
+            inpost/magento2-module-restrictions:* \
+            inpost/magento2-module-restrictions-graph-ql:* \
+            inpost/magento2-module-inventory-api:* \
+            inpost/magento2-module-inventory-legacy:* \
+            inpost/magento2-module-inpost-pay:* \
+            inpost/magento2-module-inpost-pay-graph-ql:*
 
       - name: Install Commerce packages
         if: matrix.packages == 'commerce'
         working-directory: magento
         run: |
-          packages=()
-          for p in restrictions restrictions-graph-ql inventory-api inventory-msi inpost-pay inpost-pay-graph-ql inpost-pay-commerce restrictions-commerce; do
-            if [ -d "../packages/magento2-module-$p" ]; then
-              packages+=("inpost/magento2-module-$p:*")
-            fi
-          done
-          composer require --no-update "${packages[@]}"
+          composer require --no-update \
+            inpost/magento2-module-restrictions:* \
+            inpost/magento2-module-restrictions-graph-ql:* \
+            inpost/magento2-module-inventory-api:* \
+            inpost/magento2-module-inventory-msi:* \
+            inpost/magento2-module-inpost-pay:* \
+            inpost/magento2-module-inpost-pay-graph-ql:* \
+            inpost/magento2-module-inpost-pay-commerce:* \
+            inpost/magento2-module-restrictions-commerce:*
 
       - name: Install Hyva packages
         if: matrix.packages == 'os-hyva'
@@ -311,11 +399,13 @@ jobs:
 
   # Tier 2 — Nightly / pre-release (full matrix)
   tier2:
+    name: Integration tier 2
     needs: detect-changes
     if: >-
       github.event_name == 'schedule' ||
       (github.event_name == 'workflow_dispatch' && inputs.tier == 'tier2')
     runs-on: ubuntu-latest
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -339,7 +429,7 @@ jobs:
 
     services:
       mariadb:
-        image: ${{ matrix.magento_version == '2.4.8-p1' && 'mariadb:11.4' || 'mariadb:10.6' }}
+        image: ${{ matrix.magento_version == '2.4.8-p1' && 'mariadb:11.4@sha256:a8992b5e5404d11e03c54a31d0c1bdea3fd116d283aa6d1a627551f29045309b' || 'mariadb:10.6@sha256:75079c0fb96894284d00d035bc4bef94234814f6f6c28b79877bc69d3285d760' }}
         env:
           MARIADB_ROOT_PASSWORD: magento
           MARIADB_DATABASE: magento
@@ -352,10 +442,11 @@ jobs:
           --health-retries=5
 
       opensearch:
-        image: opensearchproject/opensearch:2.19.0
+        image: opensearchproject/opensearch:2.19.0@sha256:1f8b88245a6af61e7aa500afe0e87d43401e4b33140bb47230a919428ce3f7cb
         env:
           discovery.type: single-node
-          plugins.security.disabled: 'true'
+          DISABLE_INSTALL_DEMO_CONFIG: 'true'  # 2.12+ demo installer needs an admin password otherwise
+          DISABLE_SECURITY_PLUGIN: 'true'
           OPENSEARCH_JAVA_OPTS: '-Xms512m -Xmx512m'
         ports:
           - 9200:9200
@@ -366,7 +457,7 @@ jobs:
           --health-retries=10
 
       redis:
-        image: redis:7
+        image: redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
         ports:
           - 6379:6379
         options: >-
@@ -376,10 +467,12 @@ jobs:
           --health-retries=5
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Setup PHP
-        uses: shivammathur/setup-php@v2
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php_version }}
           extensions: bcmath, ctype, curl, dom, gd, hash, iconv, intl, mbstring, openssl, pdo_mysql, simplexml, soap, sockets, sodium, xsl, zip
@@ -387,35 +480,64 @@ jobs:
 
       - name: Configure Composer auth
         run: |
-          composer config --global http-basic.repo.magento.com \
-            "${{ fromJson(env.COMPOSER_AUTH)['http-basic']['repo.magento.com'].username }}" \
-            "${{ fromJson(env.COMPOSER_AUTH)['http-basic']['repo.magento.com'].password }}"
+          if [ -z "$COMPOSER_AUTH" ]; then
+            echo "::error::Secret COMPOSER_AUTH is not set in this repository"
+            exit 1
+          fi
+          user=$(jq -r '."http-basic"."repo.magento.com".username' <<< "$COMPOSER_AUTH")
+          pass=$(jq -r '."http-basic"."repo.magento.com".password' <<< "$COMPOSER_AUTH")
+          echo "::add-mask::$user"
+          echo "::add-mask::$pass"
+          composer config --global http-basic.repo.magento.com "$user" "$pass"
 
       - name: Create Magento project
+        env:
+          MAGENTO_VERSION: ${{ matrix.magento_version }}
         run: |
           composer create-project \
             --repository-url=https://repo.magento.com \
-            magento/project-community-edition=${{ matrix.magento_version }} \
+            "magento/project-community-edition=$MAGENTO_VERSION" \
             magento --no-install --no-interaction
+
+          # Throwaway CI install, not a shop. Older Magento releases pin dependencies with
+          # security advisories (e.g. league/flysystem 2.x on 2.4.6), which Composer >= 2.9
+          # refuses to install by default.
+          composer --working-dir=magento config policy.advisories.block false
+          # Magento's own dev tools are not used here, and its pinned PHPUnit 9 stack no longer
+          # resolves on 2.4.6 (sebastian/comparator conflict).
+          jq 'del(."require-dev")' magento/composer.json > magento/composer.json.tmp
+          mv magento/composer.json.tmp magento/composer.json
 
       - name: Add local packages as path repositories
         working-directory: magento
         run: |
+          # Packages have no "version" (the git tag is the version). Without one a path package
+          # resolves as dev-<sha>, which fails minimum-stability and the ^X.Y constraints between
+          # our packages. Use the latest release found in the package changelogs.
+          version=$(grep -hoE '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' ../packages/magento2-module-*/CHANGELOG.md \
+            | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -n1)
+          if [ -z "$version" ]; then
+            echo "::error::No release version found in packages/*/CHANGELOG.md"
+            exit 1
+          fi
+          echo "Local packages resolve as version ${version}"
           for pkg in ../packages/magento2-module-*; do
             name=$(basename "$pkg")
-            composer config repositories."$name" path "../packages/$name"
+            package=$(jq -r .name "$pkg/composer.json")
+            composer config repositories."$name" "$(jq -nc --arg url "../packages/$name" --arg pkg "$package" --arg version "$version" \
+              '{type: "path", url: $url, options: {versions: {($pkg): $version}}}')"
           done
 
       - name: Install InPost packages
         working-directory: magento
         run: |
-          packages=()
-          for p in restrictions restrictions-graph-ql inventory-api inventory-msi inpost-pay inpost-pay-graph-ql; do
-            if [ -d "../packages/magento2-module-$p" ]; then
-              packages+=("inpost/magento2-module-$p:*")
-            fi
-          done
-          composer require --no-update "${packages[@]}"
+          composer require --no-update \
+            inpost/magento2-module-restrictions:* \
+            inpost/magento2-module-restrictions-graph-ql:* \
+            inpost/magento2-module-inventory-api:* \
+            inpost/magento2-module-inventory-msi:* \
+            inpost/magento2-module-inpost-pay:* \
+            inpost/magento2-module-inpost-pay-graph-ql:*
 
       - name: Composer install
         working-directory: magento

@@ -7,6 +7,7 @@ use InPost\InPostPay\Api\Data\InPostPayQuoteInterface;
 use InPost\InPostPay\Api\InPostPayQuoteRepositoryInterface;
 use InPost\InPostPay\Provider\Cart\Session\CartSessionCookieProvider;
 use InPost\InPostPay\Service\ApiConnector\GetBasketBindingApiKey;
+use InPost\InPostPay\Service\Analytics\UpdateBasketAnalyticsData;
 use InPost\InPostPay\Service\Cart\BasketBindingApiKeyCookieService;
 use Magento\Framework\Exception\CouldNotSaveException;
 use Magento\Framework\Exception\LocalizedException;
@@ -21,35 +22,23 @@ class InitBasketProcessor
         private readonly InPostPayQuoteRepositoryInterface $inPostPayQuoteRepository,
         private readonly BasketBindingApiKeyCookieService $basketBindingApiKeyCookieService,
         private readonly CartSessionCookieProvider $cartSessionCookieProvider,
+        private readonly UpdateBasketAnalyticsData $updateBasketAnalyticsData,
         private readonly LoggerInterface $logger
     ) {
     }
 
     /**
      * @param int $quoteId
-     * @param string|null $gaClientId
-     * @param string|null $fbclid
-     * @param string|null $gclid
-     * @param string|null $ttclid
+     * @param array $analyticsData falls back to the analytics cookie when empty
      * @return InPostPayQuoteInterface
      * @throws LocalizedException
      */
     public function process(
         int $quoteId,
-        ?string $gaClientId = null,
-        ?string $fbclid = null,
-        ?string $gclid = null,
-        ?string $ttclid = null
+        array $analyticsData = []
     ): InPostPayQuoteInterface {
         try {
-            $basketId = $this->getBasketId->get(
-                $quoteId,
-                true,
-                $gaClientId,
-                $fbclid,
-                $gclid,
-                $ttclid
-            );
+            $basketId = $this->getBasketId->get($quoteId, true);
             $inPostPayQuote = $this->inPostPayQuoteRepository->getByBasketId((string)$basketId);
             $basketBindingApiKey = $inPostPayQuote->getBasketBindingApiKey();
             $saveRequired = false;
@@ -72,6 +61,7 @@ class InitBasketProcessor
             }
 
             $this->basketBindingApiKeyCookieService->createOrUpdateBasketBindingCookie($basketBindingApiKey);
+            $this->updateBasketAnalyticsData->execute((string)$basketId, null, $analyticsData);
         } catch (CouldNotSaveException | NoSuchEntityException | LocalizedException $e) {
             $errorMessage = __('Could not initiate InPost Pay Quote. Reason: %1', $e->getMessage());
             $this->logger->error($errorMessage->getText());

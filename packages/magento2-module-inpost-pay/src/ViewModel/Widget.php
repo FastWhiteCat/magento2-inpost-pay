@@ -15,9 +15,10 @@ use InPost\InPostPay\Provider\Config\LayoutConfigProvider;
 use InPost\InPostPay\Provider\Config\DisplayConfigProvider;
 use InPost\InPostPay\Api\InPostPayOrderRepositoryInterface;
 use InPost\InPostPay\Validator\DigitalQuoteValidator;
-use InPost\Restrictions\Provider\RestrictedProductIdsProvider;
+use InPost\Restrictions\Service\InPostPayAvailabilityChecker;
 use Magento\Catalog\Api\ProductRepositoryInterface;
 use Magento\Catalog\Model\Product;
+use Magento\Cookie\Helper\Cookie as CookieHelper;
 use Magento\Customer\Model\GroupManagement;
 use Magento\Framework\View\Element\Block\ArgumentInterface;
 use Magento\Framework\Exception\LocalizedException;
@@ -48,12 +49,13 @@ class Widget implements ArgumentInterface
      * @param InPostPayOrderRepositoryInterface $inPostPayOrderRepository
      * @param ProductRepositoryInterface $productRepository
      * @param StoreManagerInterface $storeManager
-     * @param RestrictedProductIdsProvider $restrictedProductIdsProvider
+     * @param InPostPayAvailabilityChecker $inPostPayAvailabilityChecker
      * @param LoggerInterface $logger
      * @param AuthConfigProvider $authConfigProvider
      * @param IziApiConfigProvider $iziApiConfigProvider
      * @param DigitalQuoteValidator $digitalQuoteValidator
      * @param TestModeProvider $testModeProvider
+     * @param CookieHelper $cookieHelper
      * @SuppressWarnings(PHPMD.ExcessiveParameterList)
      */
     public function __construct(
@@ -68,12 +70,13 @@ class Widget implements ArgumentInterface
         private readonly InPostPayOrderRepositoryInterface $inPostPayOrderRepository,
         private readonly ProductRepositoryInterface $productRepository,
         private readonly StoreManagerInterface $storeManager,
-        private readonly RestrictedProductIdsProvider $restrictedProductIdsProvider,
+        private readonly InPostPayAvailabilityChecker $inPostPayAvailabilityChecker,
         private readonly LoggerInterface $logger,
         private readonly AuthConfigProvider $authConfigProvider,
         private readonly IziApiConfigProvider $iziApiConfigProvider,
         private readonly DigitalQuoteValidator $digitalQuoteValidator,
-        private readonly TestModeProvider $testModeProvider
+        private readonly TestModeProvider $testModeProvider,
+        private readonly CookieHelper $cookieHelper
     ) {
     }
 
@@ -88,6 +91,35 @@ class Widget implements ArgumentInterface
     public function isAnalyticsEnabled(): bool
     {
         return $this->analyticsConfigProvider->isAnalyticsEnabled();
+    }
+
+    public function getAnalyticsStorageKey(): string
+    {
+        return $this->analyticsConfigProvider->getAnalyticsStorageKey();
+    }
+
+    public function getGaStreamId(): string
+    {
+        return (string)$this->analyticsConfigProvider->getGaStreamId();
+    }
+
+    /**
+     * Only the store configuration is exposed here. Whether this particular visitor
+     * consented is read in JavaScript, because the widget markup is full page cached
+     * and a rendered per visitor value would be served to everybody.
+     */
+    public function isCookieRestrictionModeEnabled(): bool
+    {
+        return (bool)$this->cookieHelper->isCookieRestrictionModeEnabled();
+    }
+
+    public function getWebsiteId(): string
+    {
+        try {
+            return (string)$this->storeManager->getWebsite()->getId();
+        } catch (LocalizedException $e) {
+            return '';
+        }
     }
 
     /**
@@ -188,10 +220,7 @@ class Widget implements ArgumentInterface
     {
         $websiteId = (int)$this->storeManager->getWebsite()->getId();
 
-        return in_array(
-            $productId,
-            $this->restrictedProductIdsProvider->getList($websiteId)
-        );
+        return $this->inPostPayAvailabilityChecker->isProductRestricted($productId, $websiteId);
     }
 
     /**

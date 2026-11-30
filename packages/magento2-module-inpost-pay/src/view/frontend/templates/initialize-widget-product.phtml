@@ -14,10 +14,10 @@ if (!$widgetViewModel->isEnabled() || !$widgetViewModel->isEnabledOnProductCart(
 $merchantClientId = $widgetViewModel->getClientMerchantId();
 $bindingPlace = $block->getBindingPlace();
 $productId = $block->getRequest()->getParam('id');
-$productId = is_scalar($productId) ? (string)$productId : "";
-$isProductSaleable = $widgetViewModel->validateProductIsSaleableById((int)$productId);
+$productId = is_scalar($productId) ? (int)$productId : 0;
+$isProductSaleable = $widgetViewModel->validateProductIsSaleableById($productId);
 
-if (!$isProductSaleable || $widgetViewModel->isProductRestricted((int)$productId)) {
+if (!$isProductSaleable || $widgetViewModel->isProductRestricted($productId)) {
     return;
 }
 
@@ -26,12 +26,16 @@ $layoutConfig = $widgetViewModel->getLayoutConfig();
 $widgetWrapperClass = "inpay-widget-wrapper";
 $scriptUrl = $widgetViewModel->getScriptUrl($bindingPlace);
 $enabledAnalyticsParams = $widgetViewModel->isAnalyticsEnabled();
+$analyticsStorageKey = $widgetViewModel->getAnalyticsStorageKey();
+$gaStreamId = $widgetViewModel->getGaStreamId();
+$cookieRestrictionEnabled = (string)(int)$widgetViewModel->isCookieRestrictionModeEnabled();
+$websiteId = $widgetViewModel->getWebsiteId();
 ?>
 
 <div class="<?= $escaper->escapeHtmlAttr($widgetWrapperClass . ' ' . $bindingPlace)?>">
     <inpost-izi-button
         binding_place="<?= $escaper->escapeHtmlAttr($bindingPlace) ?>"
-        data-product-id="<?= $escaper->escapeHtmlAttr($productId) ?>"
+        data-product-id="<?= $escaper->escapeHtmlAttr((string)$productId) ?>"
         variation="<?= $escaper->escapeHtmlAttr($layoutConfig) ?>"
     ></inpost-izi-button>
 
@@ -43,8 +47,12 @@ $enabledAnalyticsParams = $widgetViewModel->isAnalyticsEnabled();
                     "scriptUrl": "<?= $escaper->escapeJs($scriptUrl) ?>",
                     "merchantClientId": "<?= $escaper->escapeJs($merchantClientId) ?>",
                     "language": "<?= $escaper->escapeJs($language) ?>",
-                    "productId": "<?= $escaper->escapeJs($productId) ?>",
-                    "enabledAnalyticsParams": "<?= $escaper->escapeJs((string)$enabledAnalyticsParams) ?>"
+                    "productId": "<?= $escaper->escapeJs((string)$productId) ?>",
+                    "enabledAnalyticsParams": "<?= $escaper->escapeJs((string)$enabledAnalyticsParams) ?>",
+                    "analyticsStorageKey": "<?= $escaper->escapeJs($analyticsStorageKey) ?>",
+                    "gaStreamId": "<?= $escaper->escapeJs($gaStreamId) ?>",
+                    "cookieRestrictionEnabled": "<?= $escaper->escapeJs($cookieRestrictionEnabled) ?>",
+                    "websiteId": "<?= $escaper->escapeJs($websiteId) ?>"
                 }
             }
         }

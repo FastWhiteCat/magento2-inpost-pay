@@ -4,17 +4,17 @@ declare(strict_types=1);
 
 namespace InPost\Restrictions\Service;
 
+use InPost\InventoryApi\Api\FlushInventoryCacheForProductsInterface;
 use InPost\Restrictions\Api\Data\RestrictionsRuleInterface;
 use InPost\Restrictions\Api\Data\RestrictionsRuleProductInterface;
 use InPost\Restrictions\Provider\RestrictedProductIdsProvider;
-use Magento\InventoryCache\Model\FlushCacheByProductIds;
 
 class ReloadRestrictionRulesProducts
 {
     public function __construct(
         private readonly RestrictionsRuleProductMassActionService $restrictionRuleProductMassActionService,
         private readonly RestrictedProductIdsProvider $restrictedProductIdsProvider,
-        private readonly FlushCacheByProductIds $flushCacheByProductIds
+        private readonly FlushInventoryCacheForProductsInterface $flushInventoryCacheForProducts
     ) {
     }
 
@@ -61,7 +61,7 @@ class ReloadRestrictionRulesProducts
         if (!empty($productIds)) {
             $this->restrictedProductIdsProvider->flushList($websiteId, $appliesTo);
             $this->restrictedProductIdsProvider->flushList($websiteId, 0);
-            $this->flushCacheByProductIds->execute($productIds);
+            $this->flushInventoryCacheForProducts->execute($productIds);
         }
     }
 

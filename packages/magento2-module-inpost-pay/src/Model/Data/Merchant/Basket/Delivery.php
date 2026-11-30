@@ -7,6 +7,7 @@ namespace InPost\InPostPay\Model\Data\Merchant\Basket;
 use InPost\InPostPay\Api\Data\Merchant\Basket\DeliveryInterface;
 use InPost\InPostPay\Api\Data\Merchant\Basket\PriceInterface;
 use InPost\InPostPay\Api\Data\Merchant\Basket\PriceInterfaceFactory;
+use InPost\InPostPay\Service\Calculator\DecimalCalculator;
 use Magento\Framework\Api\ExtensibleDataInterface;
 use Magento\Framework\DataObject;
 
@@ -119,6 +120,9 @@ class Delivery extends DataObject implements DeliveryInterface, ExtensibleDataIn
      */
     public function setFreeDeliveryMinimumGrossPrice(float $freeDeliveryMinimumGrossPrice): void
     {
-        $this->setData(self::FREE_DELIVERY_MINIMUM_GROSS_PRICE, $freeDeliveryMinimumGrossPrice);
+        $this->setData(
+            self::FREE_DELIVERY_MINIMUM_GROSS_PRICE,
+            DecimalCalculator::round($freeDeliveryMinimumGrossPrice)
+        );
     }
 }

@@ -18,6 +18,10 @@ $layoutConfig = $widgetViewModel->getLayoutConfig();
 $widgetWrapperClass = "inpay-widget-wrapper";
 $scriptUrl = $widgetViewModel->getScriptUrl($bindingPlace, $layoutUpdate);
 $enabledAnalyticsParams = $widgetViewModel->isAnalyticsEnabled();
+$analyticsStorageKey = $widgetViewModel->getAnalyticsStorageKey();
+$gaStreamId = $widgetViewModel->getGaStreamId();
+$cookieRestrictionEnabled = (string)(int)$widgetViewModel->isCookieRestrictionModeEnabled();
+$websiteId = $widgetViewModel->getWebsiteId();
 ?>
 
 <div class="<?= $escaper->escapeHtmlAttr($widgetWrapperClass . ' ' . $bindingPlace)?>">
@@ -34,7 +38,11 @@ $enabledAnalyticsParams = $widgetViewModel->isAnalyticsEnabled();
                     "scriptUrl": "<?= $escaper->escapeJs($scriptUrl) ?>",
                     "merchantClientId": "<?= $escaper->escapeJs($merchantClientId) ?>",
                     "language": "<?= $escaper->escapeJs($language) ?>",
-                    "enabledAnalyticsParams": "<?= $escaper->escapeJs((string)$enabledAnalyticsParams) ?>"
+                    "enabledAnalyticsParams": "<?= $escaper->escapeJs((string)$enabledAnalyticsParams) ?>",
+                    "analyticsStorageKey": "<?= $escaper->escapeJs($analyticsStorageKey) ?>",
+                    "gaStreamId": "<?= $escaper->escapeJs($gaStreamId) ?>",
+                    "cookieRestrictionEnabled": "<?= $escaper->escapeJs($cookieRestrictionEnabled) ?>",
+                    "websiteId": "<?= $escaper->escapeJs($websiteId) ?>"
                 }
             }
         }

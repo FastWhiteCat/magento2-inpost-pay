@@ -20,7 +20,10 @@ use Psr\Log\LoggerInterface;
 
 class DeleteBindingAfterPlaceOrderObserver implements ObserverInterface
 {
-    private ?InPostPayQuoteInterface $inPostPayQuote = null;
+    /**
+     * @var array<int, InPostPayQuoteInterface|null>
+     */
+    private array $inPostPayQuotes = [];
 
     public function __construct(
         protected readonly BasketBindingDelete $basketBindingDelete,
@@ -39,8 +42,16 @@ class DeleteBindingAfterPlaceOrderObserver implements ObserverInterface
     public function execute(Observer $observer): void
     {
         $order = $observer->getEvent()->getData('order');
-        if ($order instanceof Order && $this->canSync($order)) {
-            $quoteId = is_scalar($order->getQuoteId()) ? (int)$order->getQuoteId() : null;
+        if (!$order instanceof Order) {
+            return;
+        }
+
+        $quoteId = is_scalar($order->getQuoteId()) ? (int)$order->getQuoteId() : null;
+
+        try {
+            if (!$this->canSync($order)) {
+                return;
+            }
 
             if ($quoteId === null) {
                 $this->logger->error('Empty quote ID. Skipping basket binding delete procedure.');
@@ -55,12 +66,15 @@ class DeleteBindingAfterPlaceOrderObserver implements ObserverInterface
                 ) {
                     $this->deleteBasketFromInPostPayApi($inPostPayQuote);
                     $this->inPostPayQuoteRepository->deleteById($inPostPayQuoteId);
+                    $this->clearInPostPayQuoteCache($quoteId);
                     $this->basketBindingApiKeyCookieService->deleteBasketBindingKeyCookie();
                 }
             } catch (LocalizedException $e) {
                 $errorMsg = 'Deleting order binding with InPost Pay was not successful.';
                 $this->logger->error(sprintf('%s Reason: %s', $errorMsg, $e->getMessage()));
             }
+        } finally {
+            $this->clearInPostPayQuoteCache((int)$quoteId);
         }
     }
 
@@ -82,17 +96,26 @@ class DeleteBindingAfterPlaceOrderObserver implements ObserverInterface
 
     protected function getInPostPayQuoteByQuoteId(int $quoteId): ?InPostPayQuoteInterface
     {
-        if ($this->inPostPayQuote === null) {
+        if ($quoteId <= 0) {
+            return null;
+        }
+
+        if (!array_key_exists($quoteId, $this->inPostPayQuotes)) {
             try {
                 $inPostPayQuote = $this->inPostPayQuoteRepository->getByQuoteId($quoteId);
             } catch (NoSuchEntityException) {
                 $inPostPayQuote = null;
             }
 
-            $this->inPostPayQuote = $inPostPayQuote;
+            $this->inPostPayQuotes[$quoteId] = $inPostPayQuote;
         }
 
-        return $this->inPostPayQuote;
+        return $this->inPostPayQuotes[$quoteId];
+    }
+
+    protected function clearInPostPayQuoteCache(int $quoteId): void
+    {
+        unset($this->inPostPayQuotes[$quoteId]);
     }
 
     protected function deleteBasketFromInPostPayApi(InPostPayQuoteInterface $inPostPayQuote): void
