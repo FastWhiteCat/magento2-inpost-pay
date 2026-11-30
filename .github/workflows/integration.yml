@@ -193,7 +193,8 @@ jobs:
         image: opensearchproject/opensearch:2.19.0@sha256:1f8b88245a6af61e7aa500afe0e87d43401e4b33140bb47230a919428ce3f7cb
         env:
           discovery.type: single-node
-          plugins.security.disabled: 'true'
+          DISABLE_INSTALL_DEMO_CONFIG: 'true'  # 2.12+ demo installer needs an admin password otherwise
+          DISABLE_SECURITY_PLUGIN: 'true'
           OPENSEARCH_JAVA_OPTS: '-Xms512m -Xmx512m'
         ports:
           - 9200:9200
@@ -421,7 +422,8 @@ jobs:
         image: opensearchproject/opensearch:2.19.0@sha256:1f8b88245a6af61e7aa500afe0e87d43401e4b33140bb47230a919428ce3f7cb
         env:
           discovery.type: single-node
-          plugins.security.disabled: 'true'
+          DISABLE_INSTALL_DEMO_CONFIG: 'true'  # 2.12+ demo installer needs an admin password otherwise
+          DISABLE_SECURITY_PLUGIN: 'true'
           OPENSEARCH_JAVA_OPTS: '-Xms512m -Xmx512m'
         ports:
           - 9200:9200
