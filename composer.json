@@ -10,13 +10,7 @@
         "phpunit/phpunit": "^10.0"
     },
     "repositories": [
-        {"type": "path", "url": "packages/magento2-module-restrictions"},
-        {"type": "path", "url": "packages/magento2-module-inpost-pay"},
-        {"type": "path", "url": "packages/magento2-module-inpost-pay-graph-ql"},
-        {"type": "path", "url": "packages/magento2-module-inpost-pay-commerce"},
-        {"type": "path", "url": "packages/magento2-module-restrictions-commerce"},
-        {"type": "path", "url": "packages/magento2-module-inpost-pay-hyva-checkout"},
-        {"type": "path", "url": "packages/magento2-module-inpost-pay-hyva-theme"}
+        {"type": "path", "url": "packages/*"}
     ],
     "scripts": {
         "phpcs": "vendor/bin/phpcs --standard=Magento2 packages/*/src",

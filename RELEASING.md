@@ -2,11 +2,11 @@
 
 ## Overview
 
-All 7 packages share the same version, set manually by the tech owner via git tag. There is no auto-versioning — the tag is the single source of truth.
+All packages share the same version, set manually by the tech owner via git tag. There is no auto-versioning — the tag is the single source of truth.
 
 ## How Versioning Works
 
-- All packages share the **same version** — a single tag (e.g., `v2.7.0`) releases all 7 packages at once.
+- All packages share the **same version** — a single tag (e.g., `v2.7.0`) releases every package at once.
 - The **git tag is the source of truth**. There is no `version` field in `composer.json` — Packagist reads the tag directly.
 - Tags follow [SemVer](https://semver.org/) with a `v` prefix: `v{major}.{minor}.{patch}` (e.g., `v2.7.0`).
 - Version bumps are decided by the tech owner and tagged by a developer.
@@ -22,9 +22,16 @@ All 7 packages share the same version, set manually by the tech owner via git ta
    ```
 4. The `monorepo-split.yml` workflow triggers automatically:
    - Splits each package subtree via `git subtree split`
-   - Pushes the subtree SHA + tag to all 7 mirror repos
+   - Pushes the subtree SHA + tag to every mirror repo
    - Packages that don't exist at the tagged commit are skipped
 5. Packagist picks up the new tags via webhooks — no manual action needed.
+
+## Adding a Package
+
+1. Add the package to `packages.tf` in `FastWhiteCat/magento2-inpost-pay-github` and merge, so Terraform creates the mirror repo.
+2. Add the mirror repo to the `inpost-pay-management` GitHub App installation (Organization settings → GitHub Apps → Configure → Repository access).
+3. Add the package to the `matrix.package` list in `split-on-push.yml` and `monorepo-split.yml`, to the path filters in `ci.yml` and `integration.yml`, and to the README package table.
+4. After the first split, submit the mirror repo on Packagist and check that its webhook is active.
 
 ## Monorepo Split
 

@@ -37,6 +37,14 @@ jobs:
             split_repo: magento2-module-inpost-pay-hyva-checkout
           - local_path: packages/magento2-module-inpost-pay-hyva-theme
             split_repo: magento2-module-inpost-pay-hyva-theme
+          - local_path: packages/magento2-module-restrictions-graph-ql
+            split_repo: magento2-module-restrictions-graph-ql
+          - local_path: packages/magento2-module-inventory-api
+            split_repo: magento2-module-inventory-api
+          - local_path: packages/magento2-module-inventory-msi
+            split_repo: magento2-module-inventory-msi
+          - local_path: packages/magento2-module-inventory-legacy
+            split_repo: magento2-module-inventory-legacy
     steps:
       - uses: actions/checkout@v4
         with:

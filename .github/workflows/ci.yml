@@ -16,7 +16,7 @@ jobs:
     name: Detect changed packages
     runs-on: ubuntu-latest
     outputs:
-      any_changed: ${{ steps.filter.outputs.restrictions == 'true' || steps.filter.outputs.inpost-pay == 'true' || steps.filter.outputs.inpost-pay-graph-ql == 'true' || steps.filter.outputs.inpost-pay-commerce == 'true' || steps.filter.outputs.restrictions-commerce == 'true' || steps.filter.outputs.inpost-pay-hyva-checkout == 'true' || steps.filter.outputs.inpost-pay-hyva-theme == 'true' }}
+      any_changed: ${{ steps.filter.outputs.changes != '[]' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -38,6 +38,14 @@ jobs:
               - 'packages/magento2-module-inpost-pay-hyva-checkout/**'
             inpost-pay-hyva-theme:
               - 'packages/magento2-module-inpost-pay-hyva-theme/**'
+            restrictions-graph-ql:
+              - 'packages/magento2-module-restrictions-graph-ql/**'
+            inventory-api:
+              - 'packages/magento2-module-inventory-api/**'
+            inventory-msi:
+              - 'packages/magento2-module-inventory-msi/**'
+            inventory-legacy:
+              - 'packages/magento2-module-inventory-legacy/**'
 
   # ---------------------------------------------------------------------------
   # PHPCS — Magento 2 coding standard
