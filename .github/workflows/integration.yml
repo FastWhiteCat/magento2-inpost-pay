@@ -263,6 +263,15 @@ jobs:
             "$PROJECT_PACKAGE=$MAGENTO_VERSION" \
             magento --no-install --no-interaction
 
+          # Throwaway CI install, not a shop. Older Magento releases pin dependencies with
+          # security advisories (e.g. league/flysystem 2.x on 2.4.6), which Composer >= 2.9
+          # refuses to install by default.
+          composer --working-dir=magento config policy.advisories.block false
+          # Magento's own dev tools are not used here, and its pinned PHPUnit 9 stack no longer
+          # resolves on 2.4.6 (sebastian/comparator conflict).
+          jq 'del(."require-dev")' magento/composer.json > magento/composer.json.tmp
+          mv magento/composer.json.tmp magento/composer.json
+
       - name: Add local packages as path repositories
         working-directory: magento
         run: |
@@ -300,7 +309,9 @@ jobs:
         working-directory: magento
         run: |
           # Drop Magento MSI: the product metapackage pulls every Magento_Inventory* module through it
-          composer config replace.magento/inventory-metapackage '*'
+          # (composer config cannot set "replace", so edit composer.json directly)
+          jq '.replace["magento/inventory-metapackage"] = "*"' composer.json > composer.json.tmp
+          mv composer.json.tmp composer.json
           composer require --no-update \
             inpost/magento2-module-restrictions:* \
             inpost/magento2-module-restrictions-graph-ql:* \
@@ -487,6 +498,15 @@ jobs:
             --repository-url=https://repo.magento.com \
             "magento/project-community-edition=$MAGENTO_VERSION" \
             magento --no-install --no-interaction
+
+          # Throwaway CI install, not a shop. Older Magento releases pin dependencies with
+          # security advisories (e.g. league/flysystem 2.x on 2.4.6), which Composer >= 2.9
+          # refuses to install by default.
+          composer --working-dir=magento config policy.advisories.block false
+          # Magento's own dev tools are not used here, and its pinned PHPUnit 9 stack no longer
+          # resolves on 2.4.6 (sebastian/comparator conflict).
+          jq 'del(."require-dev")' magento/composer.json > magento/composer.json.tmp
+          mv magento/composer.json.tmp magento/composer.json
 
       - name: Add local packages as path repositories
         working-directory: magento
