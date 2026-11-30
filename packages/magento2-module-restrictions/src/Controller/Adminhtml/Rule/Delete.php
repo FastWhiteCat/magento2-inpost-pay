@@ -7,36 +7,27 @@ namespace InPost\Restrictions\Controller\Adminhtml\Rule;
 use Exception;
 use InPost\Restrictions\Api\Data\RestrictionsRuleInterface;
 use InPost\Restrictions\Controller\Adminhtml\RestrictionsController;
-use Magento\Framework\Controller\Result\RedirectFactory;
-use Magento\Framework\App\Action\HttpGetActionInterface;
-use Magento\Framework\App\RequestInterface;
-use Magento\Framework\AuthorizationInterface;
+use Magento\Backend\App\Action\Context;
+use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\Controller\ResultInterface;
 use InPost\Restrictions\Api\RestrictionsRuleRepositoryInterface;
-use Magento\Framework\Message\ManagerInterface;
 use Magento\Framework\View\Result\PageFactory;
 
-class Delete extends RestrictionsController implements HttpGetActionInterface
+class Delete extends RestrictionsController implements HttpPostActionInterface
 {
     public const ADMIN_RESOURCE = 'InPost_Restrictions::rule_delete';
 
     /**
+     * @param Context $context
      * @param PageFactory $pageFactory
-     * @param RedirectFactory $redirectFactory
-     * @param AuthorizationInterface $authorization
-     * @param RequestInterface $request
-     * @param ManagerInterface $messageManager
      * @param RestrictionsRuleRepositoryInterface $restrictionsRuleRepository
      */
     public function __construct(
+        Context $context,
         PageFactory $pageFactory,
-        RedirectFactory $redirectFactory,
-        AuthorizationInterface $authorization,
-        RequestInterface $request,
-        ManagerInterface $messageManager,
         private readonly RestrictionsRuleRepositoryInterface $restrictionsRuleRepository
     ) {
-        parent::__construct($pageFactory, $redirectFactory, $authorization, $request, $messageManager);
+        parent::__construct($context, $pageFactory);
     }
 
     /**
@@ -44,7 +35,7 @@ class Delete extends RestrictionsController implements HttpGetActionInterface
      */
     public function execute(): ResultInterface
     {
-        $resultRedirect = $this->redirectFactory->create();
+        $resultRedirect = $this->resultRedirectFactory->create();
         $ruleId = $this->getRequest()->getParam(RestrictionsRuleInterface::RULE_ID);
         $ruleId = (is_scalar($ruleId)) ? (int)$ruleId : 0;
 

@@ -64,6 +64,7 @@ class BestsellerProductActions extends Column
                                 ]
                             ),
                             'label' => __('Delete'),
+                            'post' => true,
                             'confirm' => [
                                 'title' => __(
                                     'Deleting Bestseller Product "%1"',

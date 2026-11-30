@@ -41,7 +41,7 @@ class PublicKeyProvider
             }
         }
 
-        return '';
+        throw new NoSuchEntityException(__('Public key with version "%1" does not exist.', $version));
     }
 
     /**

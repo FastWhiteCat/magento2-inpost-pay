@@ -7,6 +7,7 @@ namespace InPost\InPostPay\Service\Order\Creator\Steps;
 use InPost\InPostPay\Api\OrderProcessingStepInterface;
 use InPost\InPostPay\Api\Data\Merchant\OrderInterface;
 use InPost\InPostPay\Provider\Config\GeneralConfigProvider;
+use InPost\InPostPay\Registry\Order\Creation\CustomerAssignedByEmailRegistry;
 use InPost\InPostPay\Traits\AnonymizerTrait;
 use Magento\Customer\Api\CustomerRepositoryInterface;
 use Magento\Framework\Exception\LocalizedException;
@@ -21,6 +22,7 @@ class AssignCustomerStep extends OrderProcessingStep implements OrderProcessingS
     public function __construct(
         private readonly CustomerRepositoryInterface $customerRepository,
         private readonly GeneralConfigProvider $generalConfigProvider,
+        private readonly CustomerAssignedByEmailRegistry $customerAssignedByEmailRegistry,
         LoggerInterface $logger
     ) {
         parent::__construct($logger);
@@ -47,6 +49,7 @@ class AssignCustomerStep extends OrderProcessingStep implements OrderProcessingS
                 $customer = $this->customerRepository->get($accountEmail, $websiteId);
                 $quote->assignCustomer($customer);
                 $quote->setCustomerIsGuest(false);
+                $this->customerAssignedByEmailRegistry->register($inPostOrder->getOrderDetails()->getBasketId());
                 $this->createLog(
                     sprintf(
                         'Customer account found by email: %s. Order will be assigned to customer ID: %s',

@@ -18,6 +18,12 @@
         <plugin name="InPost_InPostPay::addAdditionalQuoteProductAttributesPlugin"
                 type="InPost\InPostPay\Plugin\Quote\AddAdditionalQuoteProductAttributesPlugin" />
     </type>
+    <!-- InPost Pay REST calls have no store code, so they run in the default store, not the quote store -->
+    <type name="InPost\InPostPay\Plugin\Quote\AddAdditionalQuoteProductAttributesPlugin">
+        <arguments>
+            <argument name="isCurrentStoreQuoteStore" xsi:type="boolean">false</argument>
+        </arguments>
+    </type>
     <type name="InPost\InPostPay\Plugin\Webapi\Rest\Response\AbstractVersionHeaderPlugin">
         <arguments>
             <argument name="logger" xsi:type="object">InPost\InPostPay\Logger\InPostPayLogger</argument>
@@ -64,6 +70,10 @@
     <type name="InPost\InPostPay\Api\ApiConnector\Merchant\RefundEventInterface">
         <plugin name="InPost_InPostPay::refundEventVersionHeaderPlugin"
                 type="InPost\InPostPay\Plugin\Webapi\Rest\Response\RefundEventPlugin"/>
+    </type>
+    <type name="Magento\Shipping\Model\Shipping">
+        <plugin name="InPost_InPostPay::inpostShippingDiscountsCollectRatesPlugin"
+                type="InPost\InPostPay\Plugin\Shipping\CollectRatesPlugin"/>
     </type>
     <type name="InPost\InPostPay\Observer\Product\UpdateBestsellerProductAfterAttributeCommitObserver">
         <arguments>

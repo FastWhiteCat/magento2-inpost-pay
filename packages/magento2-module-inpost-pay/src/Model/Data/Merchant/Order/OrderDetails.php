@@ -8,6 +8,7 @@ use InPost\InPostPay\Api\Data\Merchant\Basket\PriceInterface;
 use InPost\InPostPay\Api\Data\Merchant\Basket\PriceInterfaceFactory;
 use InPost\InPostPay\Api\Data\Merchant\Order\OrderDetails\AdditionalOrderParametersInterface;
 use InPost\InPostPay\Api\Data\Merchant\Order\OrderDetailsInterface;
+use InPost\InPostPay\Service\Calculator\DecimalCalculator;
 use Magento\Framework\Api\ExtensibleDataInterface;
 use Magento\Framework\DataObject;
 
@@ -99,7 +100,7 @@ class OrderDetails extends DataObject implements OrderDetailsInterface, Extensib
      */
     public function setOrderDiscount(float $orderDiscount): void
     {
-        $this->setData(self::ORDER_DISCOUNT, $orderDiscount);
+        $this->setData(self::ORDER_DISCOUNT, DecimalCalculator::round($orderDiscount));
     }
 
     /**
@@ -321,5 +322,24 @@ class OrderDetails extends DataObject implements OrderDetailsInterface, Extensib
     public function setOrderAdditionalParameters(array $params): void
     {
         $this->setData(self::ORDER_ADDITIONAL_PARAMETERS, $params);
+    }
+
+    /**
+     * @return \InPost\InPostPay\Api\Data\Merchant\Order\OrderDetails\InPostDiscountInterface[]
+     */
+    public function getInpostDiscounts(): array
+    {
+        $discounts = $this->getData(self::INPOST_DISCOUNTS);
+
+        return (is_array($discounts)) ? $discounts : [];
+    }
+
+    /**
+     * @param \InPost\InPostPay\Api\Data\Merchant\Order\OrderDetails\InPostDiscountInterface[] $discounts
+     * @return void
+     */
+    public function setInpostDiscounts(array $discounts): void
+    {
+        $this->setData(self::INPOST_DISCOUNTS, $discounts);
     }
 }

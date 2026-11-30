@@ -1,0 +1,30 @@
+<?xml version="1.0"?>
+<include xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_include.xsd">
+    <group id="inpost_pay_order_errors_handling_unpaid" translate="label" type="text" sortOrder="200" showInDefault="1" showInWebsite="1">
+        <label>Unpaid orders auto-cancellation</label>
+        <field id="order_errors_handling_unpaid_is_enabled" translate="label comment" type="select" sortOrder="10" showInDefault="1" showInWebsite="1" canRestore="1">
+            <label>Enable unpaid orders auto-cancellation</label>
+            <comment>Only orders that still have the status configured for new InPost Pay orders are canceled. Timed out orders moved to another status by the timeout handling are not canceled.</comment>
+            <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+            <config_path>payment/inpost_pay/order_errors_handling_unpaid_is_enabled</config_path>
+        </field>
+        <field id="order_errors_handling_unpaid_lifetime_minutes" translate="label comment" type="text" sortOrder="20" showInDefault="1" showInWebsite="1" canRestore="1">
+            <label>Cancel unpaid orders after (minutes)</label>
+            <comment>Orders still unpaid after this many minutes are canceled in Magento and in InPost Pay. Allowed range: 1–1440 minutes (24 hours).</comment>
+            <validate>required-entry validate-digits validate-digits-range digits-range-1-1440</validate>
+            <backend_model>InPost\InPostPay\Model\Config\Backend\UnpaidOrderLifetime</backend_model>
+            <config_path>payment/inpost_pay/order_errors_handling_unpaid_lifetime_minutes</config_path>
+            <depends>
+                <field id="order_errors_handling_unpaid_is_enabled">1</field>
+            </depends>
+        </field>
+        <field id="order_errors_handling_unpaid_cron_schedule" translate="label comment" type="text" sortOrder="30" showInDefault="1" canRestore="1">
+            <label>Unpaid Orders Cancellation CRON Schedule</label>
+            <comment>*/10 * * * * for example causes this CRON to run every 10 minutes</comment>
+            <config_path>payment/inpost_pay/order_errors_handling_unpaid_cron_schedule</config_path>
+            <depends>
+                <field id="order_errors_handling_unpaid_is_enabled">1</field>
+            </depends>
+        </field>
+    </group>
+</include>

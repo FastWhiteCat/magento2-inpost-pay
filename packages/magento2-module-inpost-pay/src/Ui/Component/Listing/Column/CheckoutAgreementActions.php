@@ -64,6 +64,7 @@ class CheckoutAgreementActions extends Column
                                 ]
                             ),
                             'label' => __('Delete'),
+                            'post' => true,
                             'confirm' => [
                                 'title' => __('Deleting Agreement "%1"', (string)($item['name'] ?? '')),
                                 'message' => __(

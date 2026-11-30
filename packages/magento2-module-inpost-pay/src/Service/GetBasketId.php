@@ -22,13 +22,14 @@ class GetBasketId
     ) {
     }
 
+    /**
+     * @param int $quoteId
+     * @param bool $generateIfEmpty
+     * @return string|null
+     */
     public function get(
         int $quoteId,
-        bool $generateIfEmpty = false,
-        ?string $gaClientId = null,
-        ?string $fbclid = null,
-        ?string $gclid = null,
-        ?string $ttclid = null
+        bool $generateIfEmpty = false
     ): ?string {
         if (!$this->config->isEnabled()) {
             return null;
@@ -47,10 +48,6 @@ class GetBasketId
                 $inPostPayQuote->setQuoteId($quoteId);
                 $inPostPayQuote->setBasketId($this->randomDataGenerator->getUniqueHash());
                 $inPostPayQuote->setCartVersion(uniqid());
-                $inPostPayQuote->setGaClientId($gaClientId);
-                $inPostPayQuote->setFbclid($fbclid);
-                $inPostPayQuote->setGclid($gclid);
-                $inPostPayQuote->setTtclid($ttclid);
                 $this->inPostPayQuoteRepository->save($inPostPayQuote);
             }
 

@@ -6,9 +6,9 @@ namespace InPost\InPostPay\Service\Product;
 
 use Exception;
 use InPost\InPostPay\Service\DataTransfer\ProductToInPostProduct\ProductToInPostProductDataTransfer;
+use InPost\InventoryApi\Api\GetStockItemConfigurationInterface;
 use Magento\Catalog\Model\Product;
 use Magento\Quote\Model\Quote\Item\AbstractItem;
-use Magento\InventoryConfigurationApi\Api\GetStockItemConfigurationInterface;
 use Psr\Log\LoggerInterface;
 
 class ProductBackorderService
@@ -19,15 +19,10 @@ class ProductBackorderService
     ) {
     }
 
-    /**
-     * @param AbstractItem|Product $product
-     * @param int $stockId
-     * @return bool
-     */
-    public function isProductBackOrdered(AbstractItem|Product $product, int $stockId): bool
+    public function isProductBackOrdered(AbstractItem|Product $product, int $websiteId): bool
     {
         try {
-            $stockItemConfiguration = $this->getStockItemConfiguration->execute($product->getSku(), $stockId);
+            $stockItemConfiguration = $this->getStockItemConfiguration->execute($product->getSku(), $websiteId);
 
             return $stockItemConfiguration->getBackorders() > 0;
         } catch (Exception $e) {
@@ -37,15 +32,10 @@ class ProductBackorderService
         return false;
     }
 
-    /**
-     * @param AbstractItem|Product $product
-     * @param int $stockId
-     * @return int
-     */
-    public function getBackOrderMaxSalesQty(AbstractItem|Product $product, int $stockId): int
+    public function getBackOrderMaxSalesQty(AbstractItem|Product $product, int $websiteId): int
     {
         try {
-            $stockItemConfiguration = $this->getStockItemConfiguration->execute($product->getSku(), $stockId);
+            $stockItemConfiguration = $this->getStockItemConfiguration->execute($product->getSku(), $websiteId);
 
             return (int)$stockItemConfiguration->getMaxSaleQty();
         } catch (Exception $e) {

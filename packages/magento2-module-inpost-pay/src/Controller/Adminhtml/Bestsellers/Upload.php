@@ -8,12 +8,9 @@ use Exception;
 use InPost\InPostPay\Exception\BestsellerProductsLimitReachedException;
 use InPost\InPostPay\Exception\NotFullySuccessfulBestsellerProductUploadException;
 use InPost\InPostPay\Service\BestsellerProduct\Upload as UploadService;
+use Magento\Backend\App\Action\Context;
 use Magento\Framework\App\Action\HttpGetActionInterface;
-use Magento\Framework\App\RequestInterface;
-use Magento\Framework\AuthorizationInterface;
-use Magento\Framework\Controller\Result\RedirectFactory;
 use Magento\Framework\Controller\ResultInterface;
-use Magento\Framework\Message\ManagerInterface;
 use Magento\Framework\View\Result\PageFactory;
 
 class Upload extends BestsellersController implements HttpGetActionInterface
@@ -21,22 +18,16 @@ class Upload extends BestsellersController implements HttpGetActionInterface
     public const ADMIN_RESOURCE = 'InPost_InPostPay::bestseller_products';
 
     /**
-     * @param UploadService $uploadService
+     * @param Context $context
      * @param PageFactory $pageFactory
-     * @param RedirectFactory $redirectFactory
-     * @param AuthorizationInterface $authorization
-     * @param RequestInterface $request
-     * @param ManagerInterface $messageManager
+     * @param UploadService $uploadService
      */
     public function __construct(
-        private readonly UploadService $uploadService,
+        Context $context,
         PageFactory $pageFactory,
-        RedirectFactory $redirectFactory,
-        AuthorizationInterface $authorization,
-        RequestInterface $request,
-        ManagerInterface $messageManager,
+        private readonly UploadService $uploadService
     ) {
-        parent::__construct($pageFactory, $redirectFactory, $authorization, $request, $messageManager);
+        parent::__construct($context, $pageFactory);
     }
 
     /**
@@ -44,7 +35,7 @@ class Upload extends BestsellersController implements HttpGetActionInterface
      */
     public function execute(): ResultInterface
     {
-        $resultRedirect = $this->redirectFactory->create();
+        $resultRedirect = $this->resultRedirectFactory->create();
 
         try {
             $this->uploadService->execute();

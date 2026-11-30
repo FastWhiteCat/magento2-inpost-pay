@@ -7,6 +7,7 @@ namespace InPost\InPostPay\Service\DataTransfer\OrderToInPostOrder;
 use DateTime;
 use DateTimeZone;
 use InPost\InPostPay\Api\Data\Merchant\BasketInterface;
+use InPost\InPostPay\Model\Data\Merchant\Order\OrderDetails;
 use InPost\InPostPay\Provider\Config\AuthConfigProvider;
 use InPost\InPostPay\Api\Data\InPostPayOrderInterface;
 use InPost\InPostPay\Api\Data\Merchant\Order\OrderDetailsInterface;
@@ -18,6 +19,9 @@ use Magento\Framework\Exception\NoSuchEntityException;
 use Magento\Sales\Api\Data\ShipmentTrackInterface;
 use Magento\Sales\Model\Order;
 
+/**
+ * @SuppressWarnings(PHPMD.CouplingBetweenObjects)
+ */
 class OrderToInPostOrderOrderDetailsDataTransfer implements OrderToInPostOrderDataTransferInterface
 {
     public function __construct(
@@ -58,7 +62,9 @@ class OrderToInPostOrderOrderDetailsDataTransfer implements OrderToInPostOrderDa
         $orderDetails->setOrderComments((string)$order->getCustomerNote());
         $orderDetails->setOrderMerchantStatusDescription($order->getStatusLabel());
         $orderDetails->setPosId($this->authConfigProvider->getPosId($storeId));
-
+        if ($orderDetails instanceof OrderDetails) {
+            $orderDetails->unsetData(OrderDetailsInterface::INPOST_DISCOUNTS);
+        }
         $inPostOrder->setOrderDetails($orderDetails);
     }
 
@@ -75,9 +81,11 @@ class OrderToInPostOrderOrderDetailsDataTransfer implements OrderToInPostOrderDa
     private function transferOrderPrices(Order $order, OrderDetailsInterface $orderDetails): void
     {
         $discountInclTax = DecimalCalculator::round((float)$order->getDiscountAmount());
-        $discountExclTax = DecimalCalculator::add(
-            (float)$order->getDiscountAmount(),
-            (float)$order->getDiscountTaxCompensationAmount()
+        $discountExclTax = DecimalCalculator::round(
+            DecimalCalculator::add(
+                (float)$order->getDiscountAmount(),
+                (float)$order->getDiscountTaxCompensationAmount()
+            )
         );
         $priceInclTaxWithoutShipping = DecimalCalculator::add(
             DecimalCalculator::round((float)$order->getSubtotalInclTax()),

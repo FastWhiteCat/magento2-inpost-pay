@@ -11,6 +11,13 @@ use Magento\Framework\Data\Form\Element\AbstractElement;
 
 class ModuleVersion extends Field
 {
+    public const UNKNOWN_VERSION = 'Unknown';
+
+    /**
+     * @param MagentoModuleVersionProvider $versionProvider
+     * @param Context $context
+     * @param array $data
+     */
     public function __construct(
         private readonly MagentoModuleVersionProvider $versionProvider,
         Context $context,
@@ -19,8 +26,20 @@ class ModuleVersion extends Field
         parent::__construct($context, $data);
     }
 
+    /**
+     * Return element html
+     *
+     * @param AbstractElement $element
+     * @return string
+     * @SuppressWarnings(PHPMD.UnusedFormalParameter)
+     */
     protected function _getElementHtml(AbstractElement $element): string
     {
-        return sprintf('v%s', $this->versionProvider->getVersion());
+        $label = $this->versionProvider->isVersionKnown()
+            ? sprintf('v%s', $this->versionProvider->getVersion())
+            : __('Unknown')->render();
+        $html = $this->_escaper->escapeHtml($label);
+
+        return is_string($html) ? $html : '';
     }
 }

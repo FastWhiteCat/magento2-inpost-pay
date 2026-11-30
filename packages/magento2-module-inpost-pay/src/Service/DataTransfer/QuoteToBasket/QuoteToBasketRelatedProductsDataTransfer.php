@@ -10,6 +10,7 @@ use InPost\InPostPay\Api\DataTransfer\QuoteToBasketDataTransferInterface;
 use InPost\InPostPay\Provider\Product\Attribute\InPostPayProductAttributesProvider;
 use InPost\InPostPay\Service\Calculator\DecimalCalculator;
 use InPost\InPostPay\Service\DataTransfer\ProductToInPostProduct\ProductToInPostProductDataTransfer;
+use InPost\InventoryApi\Api\AddStockStatusToProductCollectionInterface;
 use InPost\Restrictions\Provider\RestrictedProductIdsProvider;
 use Magento\Catalog\Api\Data\ProductInterface;
 use Magento\Catalog\Model\Config as CatalogConfig;
@@ -24,7 +25,6 @@ use Magento\Catalog\Model\ResourceModel\Product\Link\Product\Collection as Produ
 use Magento\Catalog\Model\ResourceModel\Product\Link\Product\CollectionFactory as ProductCollectionFactory;
 use InPost\InPostPay\Api\Data\Merchant\Basket\ProductInterfaceFactory;
 use Magento\Catalog\Pricing\Price\FinalPrice;
-use Magento\CatalogInventory\Model\ResourceModel\Stock\StatusFactory;
 use Magento\Downloadable\Model\Product\Type as DownloadableType;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Quote\Model\Quote;
@@ -45,7 +45,7 @@ class QuoteToBasketRelatedProductsDataTransfer implements QuoteToBasketDataTrans
         private readonly RestrictedProductIdsProvider $restrictedProductIdsProvider,
         private readonly InPostPayProductAttributesProvider $inPostPayProductAttributesProvider,
         private readonly CatalogConfig $catalogConfig,
-        private readonly StatusFactory $stockStatusFactory
+        private readonly AddStockStatusToProductCollectionInterface $addStockStatusToProductCollection
     ) {
     }
 
@@ -127,9 +127,7 @@ class QuoteToBasketRelatedProductsDataTransfer implements QuoteToBasketDataTrans
                 );
             }
 
-            $stockStatusResource = $this->stockStatusFactory->create();
-            $stockStatusResource->addStockDataToCollection($productsCollection, true);
-            $productsCollection->setFlag('has_stock_status_filter', true);
+            $this->addStockStatusToProductCollection->execute($productsCollection, true);
             $productsCollection->load();
             $productsCollection->addMediaGalleryData();
             $crossSellProducts = $productsCollection->getItems();

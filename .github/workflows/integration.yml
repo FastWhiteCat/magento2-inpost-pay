@@ -161,6 +161,17 @@ jobs:
             search: opensearch
             db: mariadb:10.6@sha256:75079c0fb96894284d00d035bc4bef94234814f6f6c28b79877bc69d3285d760
 
+          # Mage OS 2.4.6 — PHP 8.2 — Luma — Clean — without MSI (InventoryLegacy)
+          - edition: mage-os
+            magento_version: '2.4.6-p9'
+            php_version: '8.2'
+            frontend: luma
+            extensions: clean
+            composer_repo: 'https://mirror.mage-os.org'
+            packages: os-no-msi
+            search: opensearch
+            db: mariadb:10.6@sha256:75079c0fb96894284d00d035bc4bef94234814f6f6c28b79877bc69d3285d760
+
     services:
       mariadb:
         image: ${{ matrix.db }}
@@ -239,9 +250,21 @@ jobs:
       - name: Add local packages as path repositories
         working-directory: magento
         run: |
+          # Packages have no "version" (the git tag is the version). Without one a path package
+          # resolves as dev-<sha>, which fails minimum-stability and the ^X.Y constraints between
+          # our packages. Use the latest release found in the package changelogs.
+          version=$(grep -hoE '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' ../packages/magento2-module-*/CHANGELOG.md \
+            | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -n1)
+          if [ -z "$version" ]; then
+            echo "::error::No release version found in packages/*/CHANGELOG.md"
+            exit 1
+          fi
+          echo "Local packages resolve as version ${version}"
           for pkg in ../packages/magento2-module-*; do
             name=$(basename "$pkg")
-            composer config repositories."$name" path "../packages/$name"
+            package=$(jq -r .name "$pkg/composer.json")
+            composer config repositories."$name" "$(jq -nc --arg url "../packages/$name" --arg pkg "$package" --arg version "$version" \
+              '{type: "path", url: $url, options: {versions: {($pkg): $version}}}')"
           done
 
       - name: Install OS packages
@@ -250,6 +273,23 @@ jobs:
         run: |
           composer require --no-update \
             inpost/magento2-module-restrictions:* \
+            inpost/magento2-module-restrictions-graph-ql:* \
+            inpost/magento2-module-inventory-api:* \
+            inpost/magento2-module-inventory-msi:* \
+            inpost/magento2-module-inpost-pay:* \
+            inpost/magento2-module-inpost-pay-graph-ql:*
+
+      - name: Install OS packages without MSI
+        if: matrix.packages == 'os-no-msi'
+        working-directory: magento
+        run: |
+          # Drop Magento MSI: the product metapackage pulls every Magento_Inventory* module through it
+          composer config replace.magento/inventory-metapackage '*'
+          composer require --no-update \
+            inpost/magento2-module-restrictions:* \
+            inpost/magento2-module-restrictions-graph-ql:* \
+            inpost/magento2-module-inventory-api:* \
+            inpost/magento2-module-inventory-legacy:* \
             inpost/magento2-module-inpost-pay:* \
             inpost/magento2-module-inpost-pay-graph-ql:*
 
@@ -259,6 +299,9 @@ jobs:
         run: |
           composer require --no-update \
             inpost/magento2-module-restrictions:* \
+            inpost/magento2-module-restrictions-graph-ql:* \
+            inpost/magento2-module-inventory-api:* \
+            inpost/magento2-module-inventory-msi:* \
             inpost/magento2-module-inpost-pay:* \
             inpost/magento2-module-inpost-pay-graph-ql:* \
             inpost/magento2-module-inpost-pay-commerce:* \
@@ -425,9 +468,21 @@ jobs:
       - name: Add local packages as path repositories
         working-directory: magento
         run: |
+          # Packages have no "version" (the git tag is the version). Without one a path package
+          # resolves as dev-<sha>, which fails minimum-stability and the ^X.Y constraints between
+          # our packages. Use the latest release found in the package changelogs.
+          version=$(grep -hoE '^## \[[0-9]+\.[0-9]+\.[0-9]+\]' ../packages/magento2-module-*/CHANGELOG.md \
+            | grep -oE '[0-9]+\.[0-9]+\.[0-9]+' | sort -V | tail -n1)
+          if [ -z "$version" ]; then
+            echo "::error::No release version found in packages/*/CHANGELOG.md"
+            exit 1
+          fi
+          echo "Local packages resolve as version ${version}"
           for pkg in ../packages/magento2-module-*; do
             name=$(basename "$pkg")
-            composer config repositories."$name" path "../packages/$name"
+            package=$(jq -r .name "$pkg/composer.json")
+            composer config repositories."$name" "$(jq -nc --arg url "../packages/$name" --arg pkg "$package" --arg version "$version" \
+              '{type: "path", url: $url, options: {versions: {($pkg): $version}}}')"
           done
 
       - name: Install InPost packages
@@ -435,6 +490,9 @@ jobs:
         run: |
           composer require --no-update \
             inpost/magento2-module-restrictions:* \
+            inpost/magento2-module-restrictions-graph-ql:* \
+            inpost/magento2-module-inventory-api:* \
+            inpost/magento2-module-inventory-msi:* \
             inpost/magento2-module-inpost-pay:* \
             inpost/magento2-module-inpost-pay-graph-ql:*
 

@@ -6,6 +6,7 @@ namespace InPost\InPostPay\Model\Data\Merchant;
 
 use InPost\InPostPay\Api\Data\Merchant\Refund\AdditionalBusinessDataInterface;
 use InPost\InPostPay\Api\Data\Merchant\RefundInterface;
+use InPost\InPostPay\Service\Calculator\DecimalCalculator;
 use Magento\Framework\Api\ExtensibleDataInterface;
 use Magento\Framework\DataObject;
 
@@ -56,7 +57,10 @@ class Refund extends DataObject implements RefundInterface, ExtensibleDataInterf
 
     public function setRefundAmount(?float $refundAmount): void
     {
-        $this->setData(self::REFUND_AMOUNT, $refundAmount);
+        $this->setData(
+            self::REFUND_AMOUNT,
+            $refundAmount === null ? null : DecimalCalculator::round($refundAmount)
+        );
     }
 
     public function getSignature(): string

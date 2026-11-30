@@ -11,9 +11,11 @@
         <observer name="InPost_InPostPay::clearCacheAfterInPostPayCheckoutAgreementSaveEventObserver" instance="InPost\InPostPay\Observer\CheckoutAgreement\ClearCacheAfterInPostPayCheckoutAgreementSaveEventObserver" />
     </event>
     <event name="sales_quote_save_commit_after">
+        <observer name="InPost_InPostPay::updateBasketAnalyticsDataEventObserver" instance="InPost\InPostPay\Observer\Quote\Analytics\UpdateBasketAnalyticsDataEventObserver" />
         <observer name="InPost_InPostPay::updateInPostBasketEventObserver" instance="InPost\InPostPay\Observer\Quote\UpdateInPostBasketEventObserver" />
     </event>
     <event name="checkout_cart_save_after">
+        <observer name="InPost_InPostPay::updateBasketAnalyticsDataAfterAddProductEventObserver" instance="InPost\InPostPay\Observer\Quote\Analytics\UpdateBasketAnalyticsDataEventObserver" />
         <observer name="InPost_InPostPay::updateInPostBasketAfterAddProductEventObserver" instance="InPost\InPostPay\Observer\Quote\UpdateInPostBasketAfterAddProductEventObserver" />
     </event>
     <event name="sales_quote_merge_before">
@@ -84,7 +86,6 @@
     </event>
     <event name="inpost_pay_order_post_processing_steps_after">
         <observer name="InPost_InPostPay::deleteBindingAfterPlaceOrderObserver" instance="InPost\InPostPay\Observer\Order\DeleteBindingAfterPlaceOrderObserver" />
-        <observer name="InPost_InPostPay::copyAnalyticsDataFromInPostPayQuoteToOrderEventObserver" instance="InPost\InPostPay\Observer\Order\CopyAnalyticsDataFromInPostPayQuoteToOrderEventObserver" />
     </event>
     <event name="izi_order_create_after">
         <observer name="InPost_InPostPay::sendAnalyticsPurchaseAfterOrderCreateEventObserver" instance="InPost\InPostPay\Observer\Order\Analytics\SendAnalyticsPurchaseAfterOrderCreateEventObserver" />

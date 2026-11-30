@@ -8,17 +8,14 @@ use Exception;
 use InPost\InPostPay\Api\Data\InPostPayBestsellerProductInterfaceFactory;
 use InPost\InPostPay\Api\Data\InPostPayBestsellerProductInterface;
 use InPost\InPostPay\Api\InPostPayBestsellerProductRepositoryInterface;
+use Magento\Backend\App\Action\Context;
 use Magento\Backend\Model\View\Result\Redirect;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\Request\DataPersistorInterface;
-use Magento\Framework\App\RequestInterface;
-use Magento\Framework\AuthorizationInterface;
-use Magento\Framework\Controller\Result\RedirectFactory;
 use Magento\Framework\Controller\ResultInterface;
 use Magento\Framework\Exception\CouldNotSaveException;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Exception\NoSuchEntityException;
-use Magento\Framework\Message\ManagerInterface;
 use Magento\Framework\View\Result\PageFactory;
 
 /**
@@ -30,32 +27,26 @@ class Save extends BestsellersController implements HttpPostActionInterface
     public const BESTSELLERS_KEY = 'inpostpay_bestsellers_key';
 
     /**
+     * @param Context $context
      * @param PageFactory $pageFactory
-     * @param RedirectFactory $redirectFactory
-     * @param AuthorizationInterface $authorization
-     * @param RequestInterface $request
-     * @param ManagerInterface $messageManager
      * @param DataPersistorInterface $dataPersistor
      * @param InPostPayBestsellerProductInterfaceFactory $inPostPayBestsellerProductFactory
      * @param InPostPayBestsellerProductRepositoryInterface $inPostPayBestsellerProductRepository
      */
     public function __construct(
+        Context $context,
         PageFactory $pageFactory,
-        RedirectFactory $redirectFactory,
-        AuthorizationInterface $authorization,
-        RequestInterface $request,
-        ManagerInterface $messageManager,
         private readonly DataPersistorInterface $dataPersistor,
         private readonly InPostPayBestsellerProductInterfaceFactory $inPostPayBestsellerProductFactory,
         private readonly InPostPayBestsellerProductRepositoryInterface $inPostPayBestsellerProductRepository
     ) {
-        parent::__construct($pageFactory, $redirectFactory, $authorization, $request, $messageManager);
+        parent::__construct($context, $pageFactory);
     }
 
     public function execute(): ResultInterface
     {
         /** @var Redirect $resultRedirect */
-        $resultRedirect = $this->redirectFactory->create();
+        $resultRedirect = $this->resultRedirectFactory->create();
         // @phpstan-ignore-next-line
         $data = $this->getRequest()->getPostValue();
         $bestsellerProductId = $data[InPostPayBestsellerProductInterface::BESTSELLER_PRODUCT_ID] ?? null;

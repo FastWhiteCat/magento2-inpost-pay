@@ -11,6 +11,10 @@
     },
     "repositories": [
         {"type": "path", "url": "packages/magento2-module-restrictions"},
+        {"type": "path", "url": "packages/magento2-module-restrictions-graph-ql"},
+        {"type": "path", "url": "packages/magento2-module-inventory-api"},
+        {"type": "path", "url": "packages/magento2-module-inventory-msi"},
+        {"type": "path", "url": "packages/magento2-module-inventory-legacy"},
         {"type": "path", "url": "packages/magento2-module-inpost-pay"},
         {"type": "path", "url": "packages/magento2-module-inpost-pay-graph-ql"},
         {"type": "path", "url": "packages/magento2-module-inpost-pay-commerce"},

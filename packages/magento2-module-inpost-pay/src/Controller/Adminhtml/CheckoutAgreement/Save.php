@@ -7,16 +7,13 @@ namespace InPost\InPostPay\Controller\Adminhtml\CheckoutAgreement;
 use Exception;
 use InPost\InPostPay\Api\Data\InPostPayCheckoutAgreementInterface;
 use InPost\InPostPay\Controller\Adminhtml\CheckoutAgreementController;
+use Magento\Backend\App\Action\Context;
 use Magento\Backend\Model\View\Result\Redirect;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\Request\DataPersistorInterface;
-use Magento\Framework\App\RequestInterface;
-use Magento\Framework\AuthorizationInterface;
-use Magento\Framework\Controller\Result\RedirectFactory;
 use Magento\Framework\Controller\ResultInterface;
 use Magento\Framework\Exception\LocalizedException;
 use InPost\InPostPay\Service\CheckoutAgreementPersistorService;
-use Magento\Framework\Message\ManagerInterface;
 use Magento\Framework\View\Result\PageFactory;
 
 /**
@@ -27,30 +24,24 @@ class Save extends CheckoutAgreementController implements HttpPostActionInterfac
     public const INPOST_PAY_CHECKOUT_AGREEMENT_KEY = 'inpost_pay_checkout_agreement_key';
 
     /**
+     * @param Context $context
      * @param PageFactory $pageFactory
-     * @param RedirectFactory $redirectFactory
-     * @param AuthorizationInterface $authorization
-     * @param RequestInterface $request
-     * @param ManagerInterface $messageManager
      * @param DataPersistorInterface $dataPersistor
      * @param CheckoutAgreementPersistorService $checkoutAgreementPersistorService
      */
     public function __construct(
+        Context $context,
         PageFactory $pageFactory,
-        RedirectFactory $redirectFactory,
-        AuthorizationInterface $authorization,
-        RequestInterface $request,
-        ManagerInterface $messageManager,
         private readonly DataPersistorInterface $dataPersistor,
         private readonly CheckoutAgreementPersistorService $checkoutAgreementPersistorService
     ) {
-        parent::__construct($pageFactory, $redirectFactory, $authorization, $request, $messageManager);
+        parent::__construct($context, $pageFactory);
     }
 
     public function execute(): ResultInterface
     {
         /** @var Redirect $resultRedirect */
-        $resultRedirect = $this->redirectFactory->create();
+        $resultRedirect = $this->resultRedirectFactory->create();
         // @phpstan-ignore-next-line
         $agreementData = $this->getRequest()->getPostValue();
         $agreementId = $agreementData[InPostPayCheckoutAgreementInterface::AGREEMENT_ID] ?? null;

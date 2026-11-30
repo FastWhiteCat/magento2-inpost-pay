@@ -17,7 +17,7 @@ class DeleteButton extends GenericButton implements ButtonProviderInterface
             $data = [
                 'label' => __('Delete Rule'),
                 'class' => 'delete',
-                'on_click' => 'deleteConfirm(\'' . __('Are you sure?') . '\', \'' . $deleteUrl . '\')',
+                'on_click' => 'deleteConfirm(\'' . __('Are you sure?') . '\', \'' . $deleteUrl . '\', {"data": {}})',
                 'sort_order' => 20,
             ];
         }

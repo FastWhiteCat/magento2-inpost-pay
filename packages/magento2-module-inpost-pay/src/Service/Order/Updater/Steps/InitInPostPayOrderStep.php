@@ -10,9 +10,12 @@ use InPost\InPostPay\Api\InPostPayOrderRepositoryInterface;
 use InPost\InPostPay\Api\InPostPayQuoteRepositoryInterface;
 use InPost\InPostPay\Api\OrderPostProcessingStepInterface;
 use InPost\InPostPay\Api\Data\Merchant\OrderInterface as InPostOrderInterface;
+use InPost\InPostPay\Registry\InPostShippingDiscountRegistry;
+use InPost\InPostPay\Registry\Order\Creation\CustomerAssignedByEmailRegistry;
 use InPost\InPostPay\Service\Order\Creator\Steps\OrderProcessingStep;
 use Magento\Framework\Exception\CouldNotSaveException;
 use Magento\Framework\Exception\NoSuchEntityException;
+use Magento\Framework\Serialize\SerializerInterface;
 use Magento\Sales\Model\Order;
 use Psr\Log\LoggerInterface;
 
@@ -22,6 +25,9 @@ class InitInPostPayOrderStep extends OrderProcessingStep implements OrderPostPro
         private readonly InPostPayOrderRepositoryInterface $inPostPayOrderRepository,
         private readonly InPostPayOrderInterfaceFactory $inPostPayOrderFactory,
         private readonly InPostPayQuoteRepositoryInterface $inPostPayQuoteRepository,
+        private readonly InPostShippingDiscountRegistry $inPostShippingDiscountRegistry,
+        private readonly CustomerAssignedByEmailRegistry $customerAssignedByEmailRegistry,
+        private readonly SerializerInterface $serializer,
         LoggerInterface $logger
     ) {
         parent::__construct($logger);
@@ -39,9 +45,12 @@ class InitInPostPayOrderStep extends OrderProcessingStep implements OrderPostPro
         /** @var InPostPayOrderInterface $inPostPayOrder */
         $inPostPayOrder = $this->inPostPayOrderFactory->create();
         $orderId = (int)(is_scalar($order->getEntityId()) ? $order->getEntityId() : null);
+        $basketId = $inPostOrder->getOrderDetails()->getBasketId();
         $inPostPayOrder->setOrderId($orderId);
         $inPostPayOrder->setPaymentType($inPostOrder->getOrderDetails()->getPaymentType());
-        $inPostPayOrder->setBasketId($inPostOrder->getOrderDetails()->getBasketId());
+        $inPostPayOrder->setBasketId($basketId);
+        $inPostPayOrder->setCustomerAssignedByEmail($this->customerAssignedByEmailRegistry->isRegistered($basketId));
+        $this->customerAssignedByEmailRegistry->unregister($basketId);
         $inPostPayOrder->setBasketBindingApiKey($this->extractBasketBindingApiKeyByQuoteId((int)$order->getQuoteId()));
         $inPostPayOrder->setInPostPayAccountEmail($inPostOrder->getAccountInfo()->getMail());
         $inPostPayOrder->setOrderWithInvoice(false);
@@ -49,6 +58,14 @@ class InitInPostPayOrderStep extends OrderProcessingStep implements OrderPostPro
         if ($inPostOrder->getInvoiceDetails() !== null) {
             $inPostPayOrder->setOrderWithInvoice(true);
             $inPostPayOrder->setInPostPayInvoiceEmail($inPostOrder->getInvoiceDetails()->getMail());
+        }
+
+        if (!empty($inPostOrder->getOrderDetails()->getInpostDiscounts())) {
+            $inPostDiscountsData = $this->inPostShippingDiscountRegistry->getDataByBasketId(
+                $inPostOrder->getOrderDetails()->getBasketId()
+            );
+            $serializedData = $this->serializer->serialize($inPostDiscountsData);
+            $inPostPayOrder->setSerializedInpostDiscountsData(is_string($serializedData) ? $serializedData : null);
         }
 
         if ($inPostOrder->getDelivery()->getDigitalDeliveryEmail()) {

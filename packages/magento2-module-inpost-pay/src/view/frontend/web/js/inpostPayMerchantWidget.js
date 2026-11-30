@@ -5,9 +5,22 @@ define([
     'mage/url',
     'underscore',
     'ko',
+    'InPost_InPostPay/js/model/analytics-data',
     'mage/validation',
-], function (Component, $, customerData, urlBuilder, _, ko) {
+], function (Component, $, customerData, urlBuilder, _, ko, analyticsData) {
     'use strict';
+
+    /**
+     * Builds the analytics-data config from the widget configuration.
+     */
+    function analyticsConfig(configuration) {
+        return {
+            storageKey: configuration.analyticsStorageKey,
+            gaStreamId: configuration.gaStreamId,
+            cookieRestrictionEnabled: configuration.cookieRestrictionEnabled === '1',
+            websiteId: configuration.websiteId
+        };
+    }
 
     /**
      * @typedef {string} WidgetBasketEventHandler
@@ -31,6 +44,9 @@ define([
     var CHECKOUT_BINDING_PLACE = 'CHECKOUT_PAGE'
     var PRODUCT_CARD_BINDING_PLACE = 'PRODUCT_CARD'
     var SUCCESS_PAGE_BINDING_PLACE = 'ORDER_CREATE'
+    var BASKET_POPUP_BINDING_PLACE = 'BASKET_POPUP'
+
+    var SCRIPT_DELAY = 1100;
 
     return Component.extend({
         /**
@@ -61,10 +77,17 @@ define([
 
             if (!config || (config && !config.merchantClientId)) return;
 
+            if (this.configuration.enabledAnalyticsParams) {
+                analyticsData.captureUrlParams(analyticsConfig(this.configuration));
+                analyticsData.refreshCookie(analyticsConfig(this.configuration));
+            }
+
             if (this.configuration.scriptUrl && this.configuration.bindingPlace !== CHECKOUT_BINDING_PLACE) {
-                this.loadScript(this.configuration.scriptUrl, function() {
-                    this.initializeWidget(this.configuration);
-                }.bind(this));
+                setTimeout(function() {
+                    self.loadScript(self.configuration.scriptUrl, function() {
+                        self.initializeWidget(self.configuration);
+                    });
+                }, this.configuration.bindingPlace === BASKET_POPUP_BINDING_PLACE ? SCRIPT_DELAY: 0);
             }
         },
 
@@ -99,6 +122,7 @@ define([
                 basketBindingApiKey: this.retrieveBasketBindingApiKey(config.basketBindingApiKey),
                 unboundWidgetClicked: this.unboundWidgetClicked.bind(this),
                 handleBasketEvent: this.handleBasketEvent.bind(this),
+                addToBasketClicked: this.addToBasket.bind(this),
             }, {
                 language: config.language ? config.language : undefined,
                 webView: config.webView ? config.webView : undefined,
@@ -110,8 +134,14 @@ define([
         },
 
         bindEvents: function() {
+            var self = this;
+
             customerData.get('cart').subscribe(function (cartData) {
                 checkCartWidget(cartData);
+
+                if (self.configuration.enabledAnalyticsParams) {
+                    analyticsData.refreshCookie(analyticsConfig(self.configuration));
+                }
             });
 
             checkCartWidget(this.sectionData());
@@ -191,35 +221,6 @@ define([
                     form_key: $.mage.cookies.get('form_key')
                 };
 
-                if (self.configuration.enabledAnalyticsParams) {
-                    var gaCookie = $.mage.cookies.get('_ga');
-                    var fbc = $.mage.cookies.get('_fbc');
-                    var gclAw = $.mage.cookies.get('_gcl_aw');
-                    var ttclid = $.mage.cookies.get('ttclid');
-
-                    if (gaCookie) {
-                        try {
-                            var parts = gaCookie.split('.');
-                            if (parts.length >= 4) {
-                                formData.ga_client_id = parts[2] + '.' + parts[3];
-                            }
-                        } catch (e) {
-                        }
-                    }
-
-                    if (fbc) {
-                        formData.fbclid = fbc;
-                    }
-
-                    if (gclAw) {
-                        formData.gclid = gclAw;
-                    }
-
-                    if (ttclid) {
-                        formData.ttclid = ttclid;
-                    }
-                }
-
                 var url = urlBuilder.build('inpostizi/BasketBindingApiKey/Get');
 
                 $.ajax({
@@ -241,6 +242,91 @@ define([
                         reject(new Error('Something went wrong, refresh the page and try again'));
                     });
             })
+        },
+
+        addToBasket: function(productId) {
+            var self = this;
+
+            if (!productId
+                || self.configuration.bindingPlace !== PRODUCT_CARD_BINDING_PLACE) {
+                return Promise.reject(new Error('UNDELIVERABLE_PRODUCT'));
+            }
+
+            var $productInput = $('[name="product"][value="' + productId + '"]');
+            var $productForm = $productInput.parent('#product_addtocart_form');
+
+            if (!$productForm.length) {
+                return Promise.reject(new Error('UNDELIVERABLE_PRODUCT'))
+            }
+
+            if (!$productForm.validation('isValid')) {
+                return Promise.reject(new Error('UNDELIVERABLE_PRODUCT'))
+            }
+
+            return ajaxSubmit($productForm).then().catch(function (err) {
+                console.error(err);
+            })
+
+            function ajaxSubmit($form) {
+                return new Promise(function (resolve, reject) {
+                    var formData = {
+                        form_key: $.mage.cookies.get('form_key')
+                    };
+
+                    if (self.configuration.enabledAnalyticsParams) {
+                        var gaClientId = window.localStorage.getItem('client_id');
+                        var fbclid = window.localStorage.getItem('fbclid');
+                        var gclid = window.localStorage.getItem('gclid');
+
+                        if (gaClientId !== null) {
+                            formData.ga_client_id = gaClientId;
+                        }
+
+                        if (fbclid !== null) {
+                            formData.fbclid = fbclid;
+                        }
+
+                        if (gclid !== null) {
+                            formData.gclid = gclid;
+                        }
+                    }
+
+                    var url = urlBuilder.build('inpostizi/BasketBindingApiKey/Get');
+
+                    $.ajax({
+                        url: $form.attr('action'),
+                        data: new FormData($form[0]),
+                        type: 'post',
+                        dataType: 'json',
+                        cache: false,
+                        contentType: false,
+                        processData: false,
+                        success: function () {
+                            $.ajax({
+                                url: url,
+                                method: 'POST',
+                                data: formData
+                            })
+                                .done(function (data) {
+                                    if (data && data.success && data.basket_binding_api_key) {
+                                        self.basketBindingApiKey = data.basket_binding_api_key;
+                                        resolve(data.basket_binding_api_key)
+                                    } else if (data.error) {
+                                        reject(data.error)
+                                    } else {
+                                        reject(new Error('Something went wrong, refresh the page and try again'))
+                                    }
+                                })
+                                .fail(function () {
+                                    reject(new Error('Something went wrong, refresh the page and try again'));
+                                });
+                        },
+                        error: function () {
+                            reject()
+                        },
+                    });
+                });
+            }
         },
 
         /**
@@ -269,12 +355,16 @@ define([
                 return Promise.reject(new Error('Product id not found'));
             }
 
+            // Magento product IDs are numeric; anything else must not reach the attribute selector below.
+            if (!/^\d+$/.test(String(productId))) {
+                return Promise.reject(new Error('Product id not found'));
+            }
+
             var $productInput = $('[name="product"][value="' + productId + '"]');
             var $productForm = $productInput.parent('#product_addtocart_form');
 
             if (!$productForm.length) {
                 return Promise.reject(new Error('UNDELIVERABLE_PRODUCT'))
-
             }
 
             if (!$productForm.validation('isValid')) {
@@ -304,38 +394,6 @@ define([
                     var formData = {
                         form_key: $.mage.cookies.get('form_key')
                     };
-
-                    if (self.configuration.enabledAnalyticsParams) {
-                        var gaCookie = $.mage.cookies.get('_ga');
-                        var fbc = $.mage.cookies.get('_fbc');
-                        var gclAw = $.mage.cookies.get('_gcl_aw');
-                        var ttclid = $.mage.cookies.get('ttclid');
-
-                        // Derive GA client_id from the _ga cookie if possible
-                        // Example: _ga=GA1.1.1234567890.1234567890 -> client_id = 1234567890.1234567890
-                        if (gaCookie) {
-                            try {
-                                var parts = gaCookie.split('.');
-                                if (parts.length >= 4) {
-                                    formData.ga_client_id = parts[2] + '.' + parts[3];
-                                }
-                            } catch (e) {
-                                // no-op
-                            }
-                        }
-
-                        if (fbc) {
-                            formData.fbclid = fbc;
-                        }
-
-                        if (gclAw) {
-                            formData.gclid = gclAw;
-                        }
-
-                        if (ttclid) {
-                            formData.ttclid = ttclid;
-                        }
-                    }
 
                     var url = urlBuilder.build('inpostizi/BasketBindingApiKey/Get');
 

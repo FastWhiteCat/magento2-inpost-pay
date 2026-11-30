@@ -13,8 +13,13 @@ use InPost\InPostPay\Model\Data\Merchant\Basket\Product\Quantity;
 use InPost\InPostPay\Model\Utils\StringUtils;
 use InPost\InPostPay\Provider\Config\GeneralConfigProvider;
 use InPost\InPostPay\Service\Calculator\DecimalCalculator;
+use InPost\InPostPay\Service\Product\ProductBackorderService;
+use InPost\InventoryApi\Api\GetSalableQtyWithReservationsInterface;
+use InPost\InventoryApi\Api\GetStockItemConfigurationInterface;
+use InPost\InventoryApi\Api\IsProductManagedInStockInterface;
 use InPost\Restrictions\Api\Data\RestrictionsRuleInterface;
 use InPost\Restrictions\Provider\RestrictedProductIdsProvider;
+use Magento\Catalog\Model\Product;
 use Magento\Catalog\Model\Product\Type;
 use InPost\InPostPay\Enum\InPostProductType;
 use Magento\Framework\App\Filesystem\DirectoryList;
@@ -23,17 +28,10 @@ use Magento\Framework\Exception\InputException;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Framework\Filesystem;
 use Magento\Framework\Filesystem\Directory\WriteInterface;
-use Magento\InventoryConfigurationApi\Api\GetStockItemConfigurationInterface;
-use Magento\InventorySales\Model\IsProductSalableCondition\ManageStockCondition;
-use Magento\InventorySalesApi\Model\StockByWebsiteIdResolverInterface;
-use Magento\InventorySalesApi\Api\GetProductSalableQtyInterface;
 use Magento\Catalog\Helper\Image as ImageHelper;
 use Magento\Catalog\Pricing\Price\RegularPrice;
-use InPost\InPostPay\Service\Product\ProductBackorderService;
-use Magento\Catalog\Model\Product;
 use Magento\Quote\Model\Quote\Item\AbstractItem;
 use Magento\Store\Model\App\Emulation;
-use Magento\Swatches\Helper\Data as SwatchesHelper;
 use Psr\Log\LoggerInterface;
 
 /**
@@ -48,6 +46,7 @@ class ProductToInPostProductDataTransfer
     public const FLOAT_QTY = 'DECIMAL';
 
     public const UNMANAGED_STOCK_QUANTITY = 9999;
+    private const EMPTY_IMAGE_VALUE = 'no_selection';
 
     public const ALL_DELIVERY_TYPES = [
         RestrictionsRuleInterface::APPLIES_TO_COURIER => InPostDeliveryType::COURIER,
@@ -64,10 +63,9 @@ class ProductToInPostProductDataTransfer
         private readonly DeliveryProductInterfaceFactory $deliveryProductFactory,
         private readonly ProductAttributeInterfaceFactory $productAttributeFactory,
         private readonly RestrictedProductIdsProvider $restrictedProductIdsProvider,
-        private readonly StockByWebsiteIdResolverInterface $stockByWebsiteIdResolver,
         private readonly GetStockItemConfigurationInterface $getStockItemConfiguration,
-        private readonly GetProductSalableQtyInterface $getProductSalableQty,
-        private readonly ManageStockCondition $manageStockCondition,
+        private readonly GetSalableQtyWithReservationsInterface $getSalableQtyWithReservations,
+        private readonly IsProductManagedInStockInterface $isProductManagedInStock,
         private readonly StringUtils $stringUtils,
         private readonly Escaper $escaper,
         private readonly ImageHelper $imageHelper,
@@ -97,11 +95,10 @@ class ProductToInPostProductDataTransfer
             $maxQuantity = $bundleQuantity['maxQuantity'];
             $stockQuantity = $bundleQuantity['stockQuantity'];
         } else {
-            $stockId = (int)$this->stockByWebsiteIdResolver->execute($websiteId)->getStockId();
-            $stockItemConfiguration = $this->getStockItemConfiguration->execute($product->getSku(), $stockId);
+            $stockItemConfiguration = $this->getStockItemConfiguration->execute($product->getSku(), $websiteId);
             $quantity = $quantity ?? $stockItemConfiguration->getMinSaleQty();
             $canCastQtyToInt = $this->canCastToInteger($quantity);
-            $stockQuantity = $this->getSimpleProductStockQuantity($stockId, $product, $quantity, $canCastQtyToInt);
+            $stockQuantity = $this->getSimpleProductStockQuantity($websiteId, $product, $quantity, $canCastQtyToInt);
             $maxQuantity = min([$stockItemConfiguration->getMaxSaleQty(), $stockQuantity]);
 
             if ($quoteItemsQuantity) {
@@ -175,7 +172,7 @@ class ProductToInPostProductDataTransfer
         $productImageRole = $product->getData($imageRole);
         $image = is_scalar($productImageRole) ? (string)$productImageRole : '';
 
-        if ((empty($image) || $image === SwatchesHelper::EMPTY_IMAGE_VALUE)
+        if ((empty($image) || $image === self::EMPTY_IMAGE_VALUE)
             && $product->hasData(self::CONFIGURABLE_PARENT_PRODUCT)
             && $product->getData(self::CONFIGURABLE_PARENT_PRODUCT) instanceof Product
         ) {
@@ -297,13 +294,16 @@ class ProductToInPostProductDataTransfer
         $bundleStockQuantity = null;
         /** @var AbstractItem[] $children */
         $children = $product->getData(self::BUNDLE_CHILD_PRODUCTS);
-        $stockId = (int)$this->stockByWebsiteIdResolver->execute($websiteId)->getStockId();
 
         foreach ($children as $child) {
-            $stockItemConfiguration = $this->getStockItemConfiguration->execute($child->getSku(), $stockId);
-            $childQuantity = $child->getQty();
+            $stockItemConfiguration = $this->getStockItemConfiguration->execute($child->getSku(), $websiteId);
+            $childQuantity = (float)$child->getQty();
+            if ($childQuantity <= 0) {
+                continue;
+            }
+
             $canCastQtyToInt = $this->canCastToInteger($childQuantity);
-            $stockQuantity = $this->getSimpleProductStockQuantity($stockId, $child, $childQuantity, $canCastQtyToInt);
+            $stockQuantity = $this->getSimpleProductStockQuantity($websiteId, $child, $childQuantity, $canCastQtyToInt);
 
             $maxQuantity = min([$stockItemConfiguration->getMaxSaleQty(), $stockQuantity]);
             if ($quoteItemsQuantity) {
@@ -342,22 +342,22 @@ class ProductToInPostProductDataTransfer
     }
 
     private function getSimpleProductStockQuantity(
-        int $stockId,
+        int $websiteId,
         AbstractItem | Product $product,
         float $quantity,
-        bool $canCastQtyToInt
+        bool $canCastQtyToInt = true
     ): int|float {
         try {
-            $stockQuantity = $this->getProductSalableQty->execute($product->getSku(), $stockId);
+            $stockQuantity = $this->getSalableQtyWithReservations->execute($product->getSku(), $websiteId);
         } catch (InputException | LocalizedException $e) {
             $stockQuantity = $quantity;
         }
 
-        $unmanagedStock = $this->manageStockCondition->execute($product->getSku(), $stockId);
-        $isBackOrdered = $this->productBackorderService->isProductBackOrdered($product, $stockId);
+        $isNotManaged = !$this->isProductManagedInStock->execute($product->getSku(), $websiteId);
+        $isBackOrdered = $this->productBackorderService->isProductBackOrdered($product, $websiteId);
 
-        if ($unmanagedStock || $isBackOrdered) {
-            $stockQuantity = $this->productBackorderService->getBackOrderMaxSalesQty($product, $stockId);
+        if ($isNotManaged || $isBackOrdered) {
+            $stockQuantity = $this->productBackorderService->getBackOrderMaxSalesQty($product, $websiteId);
         }
 
         return $canCastQtyToInt ? (int)$stockQuantity : (float)$stockQuantity;

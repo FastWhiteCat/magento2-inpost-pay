@@ -27,22 +27,32 @@ Assumes you have an existing Magento 2 installation (e.g., via [Warden](https://
      "repositories": [
        {
          "type": "path",
-         "url": "/path/to/magento2-inpost-pay/packages/*"
+         "url": "/path/to/magento2-inpost-pay/packages/*",
+         "options": {
+           "versions": {
+             "inpost/magento2-module-inpost-pay": "3.99.99",
+             "inpost/magento2-module-restrictions": "3.99.99",
+             "inpost/magento2-module-inventory-api": "3.99.99",
+             "inpost/magento2-module-inventory-msi": "3.99.99"
+           }
+         }
        }
      ]
    }
    ```
+   List every package you require under `versions`. Packages have no `version` field, and their constraints on each other (`^3.1`) need a real version within the current major; without one, Composer sees `dev-<branch>` and fails.
 
 4. Require the packages with `@dev` stability:
    ```bash
    composer require inpost/magento2-module-inpost-pay:@dev
    composer require inpost/magento2-module-restrictions:@dev
+   composer require inpost/magento2-module-inventory-msi:@dev   # or inventory-legacy without MSI
    # ... other packages as needed
    ```
 
 5. Enable modules and run setup:
    ```bash
-   bin/magento module:enable InPost_Restrictions InPost_InPostPay
+   bin/magento module:enable InPost_InventoryApi InPost_InventoryMSI InPost_Restrictions InPost_InPostPay
    bin/magento setup:upgrade
    ```
 
@@ -80,7 +90,7 @@ Run all three before pushing to catch issues early.
 ## Working Across Multiple Packages
 
 - Use a **single PR** for cross-package changes — this keeps changes atomic and reviewable
-- Inter-package dependencies use minimum version constraints (e.g., `"inpost/magento2-module-restrictions": "^2.0"`)
+- Inter-package dependencies use minimum version constraints (e.g., `"inpost/magento2-module-restrictions": "^3.1"`)
 - When bumping a dependency between packages, include the constraint change in the same PR as the feature
 
 ## Release Process

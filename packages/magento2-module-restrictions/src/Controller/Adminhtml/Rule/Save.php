@@ -6,17 +6,14 @@ namespace InPost\Restrictions\Controller\Adminhtml\Rule;
 
 use Exception;
 use InPost\Restrictions\Controller\Adminhtml\RestrictionsController;
+use Magento\Backend\App\Action\Context;
 use Magento\Backend\Model\View\Result\Redirect;
 use Magento\Framework\App\Action\HttpPostActionInterface;
 use Magento\Framework\App\Request\DataPersistorInterface;
-use Magento\Framework\App\RequestInterface;
-use Magento\Framework\AuthorizationInterface;
-use Magento\Framework\Controller\Result\RedirectFactory;
 use Magento\Framework\Controller\ResultInterface;
 use Magento\Framework\Exception\LocalizedException;
 use InPost\Restrictions\Api\Data\RestrictionsRuleInterface;
 use InPost\Restrictions\Service\RestrictionsRulePersistorService;
-use Magento\Framework\Message\ManagerInterface;
 use Magento\Framework\View\Result\PageFactory;
 
 /**
@@ -28,30 +25,24 @@ class Save extends RestrictionsController implements HttpPostActionInterface
     public const RESTRICTION_RULE_KEY = 'inpost_restrictions_rule_key';
 
     /**
+     * @param Context $context
      * @param PageFactory $pageFactory
-     * @param RedirectFactory $redirectFactory
-     * @param AuthorizationInterface $authorization
-     * @param RequestInterface $request
-     * @param ManagerInterface $messageManager
      * @param DataPersistorInterface $dataPersistor
      * @param RestrictionsRulePersistorService $restrictionRulePersistorService
      */
     public function __construct(
+        Context $context,
         PageFactory $pageFactory,
-        RedirectFactory $redirectFactory,
-        AuthorizationInterface $authorization,
-        RequestInterface $request,
-        ManagerInterface $messageManager,
         private readonly DataPersistorInterface $dataPersistor,
         private readonly RestrictionsRulePersistorService $restrictionRulePersistorService
     ) {
-        parent::__construct($pageFactory, $redirectFactory, $authorization, $request, $messageManager);
+        parent::__construct($context, $pageFactory);
     }
 
     public function execute(): ResultInterface
     {
         /** @var Redirect $resultRedirect */
-        $resultRedirect = $this->redirectFactory->create();
+        $resultRedirect = $this->resultRedirectFactory->create();
         // @phpstan-ignore-next-line
         $ruleData = $this->getRequest()->getPostValue();
         $ruleId = $ruleData[RestrictionsRuleInterface::RULE_ID] ?? null;

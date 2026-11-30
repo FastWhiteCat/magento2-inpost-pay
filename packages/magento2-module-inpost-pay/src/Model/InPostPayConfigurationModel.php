@@ -27,7 +27,11 @@ class InPostPayConfigurationModel implements ConfigProviderInterface
             'enabledOnCheckoutPage' => $this->widget->isEnabledOnCheckoutPage(),
             'scriptUrl' => $scriptUrl,
             'merchantClientId' => $this->widget->getClientMerchantId(),
-            'enabledAnalyticsParams' => $this->widget->isAnalyticsEnabled()
+            'enabledAnalyticsParams' => $this->widget->isAnalyticsEnabled(),
+            'analyticsStorageKey' => $this->widget->getAnalyticsStorageKey(),
+            'gaStreamId' => $this->widget->getGaStreamId(),
+            'cookieRestrictionEnabled' => (string)(int)$this->widget->isCookieRestrictionModeEnabled(),
+            'websiteId' => $this->widget->getWebsiteId()
         ];
 
         return $config;

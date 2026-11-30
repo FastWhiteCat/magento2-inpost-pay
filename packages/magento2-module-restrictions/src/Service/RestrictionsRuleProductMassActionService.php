@@ -64,7 +64,7 @@ class RestrictionsRuleProductMassActionService
             $ruleAppliedToCourierSql,
             Select::SQL_AND,
             RestrictionsRuleProductInterface::PRODUCT_ID . ' IN',
-            $this->formatAppliesToCondition(),
+            $this->formatAppliesToCondition($websiteId),
             Select::SQL_OR,
             $ruleAppliedToBothSql
         );
@@ -92,12 +92,22 @@ class RestrictionsRuleProductMassActionService
         return $this->connection->fetchCol($query);
     }
 
-    private function formatAppliesToCondition(): string
+    /**
+     * Products in a Courier rule on the same website
+     *
+     * @param int $websiteId
+     * @return string
+     */
+    private function formatAppliesToCondition(int $websiteId): string
     {
         $table = $this->connection->getTableName(RestrictionsRuleProductInterface::TABLE_NAME);
         $query = $this->connection->select()
             ->from($table, [RestrictionsRuleProductInterface::PRODUCT_ID])
-            ->where(sprintf('%s = ?', RestrictionsRuleProductInterface::APPLIES_TO), 1)
+            ->where(sprintf('%s = ?', RestrictionsRuleProductInterface::WEBSITE_ID), $websiteId)
+            ->where(
+                sprintf('%s = ?', RestrictionsRuleProductInterface::APPLIES_TO),
+                RestrictionsRuleInterface::APPLIES_TO_COURIER
+            )
             ->distinct();
 
         return $query->__toString();

@@ -7,6 +7,10 @@ Monorepo containing all InPost Pay Magento 2 modules.
 | Package | Composer name | Description |
 |---|---|---|
 | [Restrictions](packages/magento2-module-restrictions) | `inpost/magento2-module-restrictions` | Product restrictions for InPost Pay |
+| [Restrictions GraphQL](packages/magento2-module-restrictions-graph-ql) | `inpost/magento2-module-restrictions-graph-ql` | GraphQL endpoints for product restrictions |
+| [Inventory API](packages/magento2-module-inventory-api) | `inpost/magento2-module-inventory-api` | Inventory interfaces used by InPost Pay |
+| [Inventory MSI](packages/magento2-module-inventory-msi) | `inpost/magento2-module-inventory-msi` | Inventory implementation for stores with Magento MSI |
+| [Inventory Legacy](packages/magento2-module-inventory-legacy) | `inpost/magento2-module-inventory-legacy` | Inventory implementation for stores without MSI (CatalogInventory) |
 | [InPost Pay](packages/magento2-module-inpost-pay) | `inpost/magento2-module-inpost-pay` | Core InPost Pay integration |
 | [InPost Pay GraphQL](packages/magento2-module-inpost-pay-graph-ql) | `inpost/magento2-module-inpost-pay-graph-ql` | GraphQL endpoints |
 | [InPost Pay Commerce](packages/magento2-module-inpost-pay-commerce) | `inpost/magento2-module-inpost-pay-commerce` | Adobe Commerce support |
@@ -16,13 +20,15 @@ Monorepo containing all InPost Pay Magento 2 modules.
 
 ## Installation
 
-Install individual packages via Composer:
+Install individual packages via Composer. InPost Pay needs one inventory implementation: `inventory-msi` for stores with Magento MSI (the default), or `inventory-legacy` for stores without MSI.
 
 ```bash
-composer require inpost/magento2-module-inpost-pay
-bin/magento module:enable InPost_Restrictions InPost_InPostPay
+composer require inpost/magento2-module-inpost-pay inpost/magento2-module-inventory-msi
+bin/magento module:enable InPost_InventoryApi InPost_InventoryMSI InPost_Restrictions InPost_InPostPay
 bin/magento setup:upgrade
 ```
+
+Without MSI, use `inpost/magento2-module-inventory-legacy` and `InPost_InventoryLegacy` instead.
 
 ## Development
 

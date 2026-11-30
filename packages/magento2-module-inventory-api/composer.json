@@ -1,0 +1,20 @@
+{
+    "name": "inpost/magento2-module-inventory-api",
+    "description": "InPost inventory abstraction API — PHP interfaces only, no implementation.",
+    "type": "magento2-module",
+    "license": ["CC-BY-NC-ND-4.0"],
+    "require": {
+        "php": ">=8.1",
+        "magento/framework": "^103.0.6",
+        "magento/module-catalog": "^104.0.6"
+    },
+    "autoload": {
+        "files": [
+            "src/registration.php"
+        ],
+        "psr-4": {
+            "InPost\\InventoryApi\\": "src"
+        }
+    },
+    "keywords": ["magento2", "inpostpay", "inventory"]
+}

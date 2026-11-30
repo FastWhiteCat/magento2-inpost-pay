@@ -2,11 +2,11 @@
 
 ## Overview
 
-All 7 packages share the same version, set manually by the tech owner via git tag. There is no auto-versioning — the tag is the single source of truth.
+All 11 packages share the same version, set manually by the tech owner via git tag. There is no auto-versioning — the tag is the single source of truth.
 
 ## How Versioning Works
 
-- All packages share the **same version** — a single tag (e.g., `v2.7.0`) releases all 7 packages at once.
+- All packages share the **same version** — a single tag (e.g., `v2.7.0`) releases all 11 packages at once.
 - The **git tag is the source of truth**. There is no `version` field in `composer.json` — Packagist reads the tag directly.
 - Tags follow [SemVer](https://semver.org/) with a `v` prefix: `v{major}.{minor}.{patch}` (e.g., `v2.7.0`).
 - Version bumps are decided by the tech owner and tagged by a developer.

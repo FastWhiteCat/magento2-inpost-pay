@@ -8,13 +8,13 @@ use InPost\InPostPay\Api\Data\InPostPayQuoteInterface;
 use InPost\InPostPay\Api\Data\Merchant\OrderInterface;
 use InPost\InPostPay\Api\Validator\OrderValidatorInterface;
 use InPost\InPostPay\Api\Data\Merchant\Basket\PriceInterface;
-use InPost\InPostPay\Exception\InPostPayInternalException;
-use InPost\InPostPay\Provider\Config\ShipmentMappingConfigProvider;
+use InPost\InPostPay\Enum\InPostDeliveryType;
+use InPost\InPostPay\Registry\InPostShippingDiscountRegistry;
 use InPost\InPostPay\Service\Calculator\DecimalCalculator;
+use InPost\InPostPay\Service\Shipping\ShippingMethodResolver;
 use InPost\InPostPay\Validator\Order\BasketPriceValidator;
 use Magento\Framework\Exception\LocalizedException;
 use Magento\Quote\Api\Data\ShippingMethodInterface;
-use Magento\Quote\Api\ShippingMethodManagementInterface;
 use Magento\Quote\Model\Quote;
 use Magento\Quote\Model\Quote\Address;
 use Magento\Quote\Model\Quote\Address\Total;
@@ -27,10 +27,10 @@ class BasketPriceIncludingGiftWrappingValidator extends BasketPriceValidator imp
 {
     public function __construct(
         private readonly GiftWrappingTotalProvider $giftWrappingTotalProvider,
-        private readonly ShipmentMappingConfigProvider $shipmentMappingConfigProvider,
-        private readonly ShippingMethodManagementInterface $shippingManager
+        private readonly ShippingMethodResolver $shippingMethodResolver,
+        private readonly InPostShippingDiscountRegistry $shippingDiscountRegistry
     ) {
-        parent::__construct($shipmentMappingConfigProvider, $shippingManager);
+        parent::__construct($shippingMethodResolver, $shippingDiscountRegistry);
     }
 
     /**
@@ -43,32 +43,50 @@ class BasketPriceIncludingGiftWrappingValidator extends BasketPriceValidator imp
      */
     public function validate(Quote $quote, InPostPayQuoteInterface $inPostPayQuote, OrderInterface $inPostOrder): void
     {
-        $address = $quote->getShippingAddress();
-        $shippingMethod = $this->getSelectedShippingMethod($quote, $inPostOrder);
-        $this->validateCurrency($quote, $inPostOrder);
-        $this->validateGrossPrice(
-            $address,
-            $shippingMethod,
-            $inPostOrder->getOrderDetails()->getBasketPrice()
-        );
+        if ($inPostOrder->getDelivery()->getDeliveryType() === InPostDeliveryType::DIGITAL->value) {
+            $billingAddress = $quote->getBillingAddress();
+            $this->validateCurrency($quote, $inPostOrder);
+            $this->validateGrossPrice($billingAddress, $inPostOrder->getOrderDetails()->getBasketPrice());
+        } else {
+            $shippingAddress = $quote->getShippingAddress();
+            $shippingMethod = $this->shippingMethodResolver->getSelectedShippingMethod($quote, $inPostOrder);
+            $shippingDiscount = $this->shippingDiscountRegistry->getShippingDiscount(
+                $inPostOrder->getOrderDetails()->getBasketId()
+            );
+            $originalShippingPrice = $this->shippingDiscountRegistry->getOriginalShippingPrice(
+                $inPostOrder->getOrderDetails()->getBasketId()
+            );
+            $shippingDiscount = min($originalShippingPrice, $shippingDiscount);
+            $this->validateCurrency($quote, $inPostOrder);
+            $this->validateGrossPrice(
+                $shippingAddress,
+                $inPostOrder->getOrderDetails()->getBasketPrice(),
+                $shippingMethod,
+                $shippingDiscount
+            );
+        }
     }
 
     /**
      * @param Address $address
-     * @param ShippingMethodInterface $shippingMethod
      * @param PriceInterface|null $basketPrice
+     * @param ShippingMethodInterface|null $shippingMethod
+     * @param float $shippingDiscount
      * @return void
      * @throws LocalizedException
      */
     private function validateGrossPrice(
         Address $address,
-        ShippingMethodInterface $shippingMethod,
-        ?PriceInterface $basketPrice
+        ?PriceInterface $basketPrice,
+        ?ShippingMethodInterface $shippingMethod = null,
+        float $shippingDiscount = 0.0,
     ): void {
+        $shippingCost = $shippingMethod ? DecimalCalculator::round((float)$shippingMethod->getPriceInclTax()) : 0.00;
+
         $discountInclTax = DecimalCalculator::round((float)$address->getDiscountAmount());
         $priceInclTaxWithShipping = DecimalCalculator::add(
-            (float)$address->getSubtotalInclTax(),
-            (float)$shippingMethod->getPriceInclTax()
+            DecimalCalculator::round((float)$address->getSubtotalInclTax()),
+            $shippingCost
         );
         $finalPriceInclTax = DecimalCalculator::round(
             DecimalCalculator::add($priceInclTaxWithShipping, $discountInclTax)
@@ -81,14 +99,21 @@ class BasketPriceIncludingGiftWrappingValidator extends BasketPriceValidator imp
             )
         );
 
-        $basketPriceGross = $basketPrice ? $basketPrice->getGross() : 0.00;
+        if ($basketPrice === null) {
+            throw new LocalizedException(__('Order final Gross value was not provided.'));
+        }
 
-        if ($basketPriceGross !== $finalPriceInclTax) {
+        $adjustedBasketGross = DecimalCalculator::sub(
+            $basketPrice->getGross(),
+            DecimalCalculator::round($shippingDiscount)
+        );
+
+        if (!DecimalCalculator::isEqual($adjustedBasketGross, $finalPriceInclTax)) {
             throw new LocalizedException(
                 __(
                     'Order final Gross value is incorrect. Expected: %1 Received: %2',
                     $finalPriceInclTax,
-                    $basketPriceGross
+                    $basketPrice->getGross()
                 )
             );
         }
@@ -111,71 +136,6 @@ class BasketPriceIncludingGiftWrappingValidator extends BasketPriceValidator imp
                 )
             );
         }
-    }
-
-    /**
-     * @param Quote $quote
-     * @param OrderInterface $inPostOrder
-     * @return ShippingMethodInterface
-     * @throws LocalizedException
-     */
-    private function getSelectedShippingMethod(Quote $quote, OrderInterface $inPostOrder): ShippingMethodInterface
-    {
-        $quoteAvailableShippingMethods = $this->getQuoteAvailableShippingMethods($quote, $inPostOrder);
-        $deliveryType = $inPostOrder->getDelivery()->getDeliveryType();
-        $deliveryOption = $this->getSelectedDeliveryOption($inPostOrder);
-        try {
-            $mappedMethodCode = $this->shipmentMappingConfigProvider->getCarrierMethodCodeForOptions(
-                $deliveryType,
-                $deliveryOption
-            );
-        } catch (InPostPayInternalException $e) {
-            $mappedMethodCode = null;
-        }
-
-        foreach ($quoteAvailableShippingMethods as $shippingMethod) {
-            $allowedMethodCode = sprintf(
-                '%s_%s',
-                $shippingMethod->getCarrierCode(),
-                $shippingMethod->getMethodCode()
-            );
-            if ($shippingMethod instanceof ShippingMethodInterface && $allowedMethodCode === $mappedMethodCode) {
-                return $shippingMethod;
-            }
-        }
-
-        throw new LocalizedException(
-            __(
-                'Selected shipping method is not available [%1 %2].',
-                $deliveryType,
-                $deliveryOption
-            )
-        );
-    }
-
-    private function getSelectedDeliveryOption(OrderInterface $inPostOrder): string
-    {
-        if (empty($inPostOrder->getDelivery()->getDeliveryCodes())) {
-            return ShipmentMappingConfigProvider::OPTION_STANDARD;
-        } else {
-            return implode('', $inPostOrder->getDelivery()->getDeliveryCodes());
-        }
-    }
-
-    /**
-     * @param Quote $quote
-     * @param OrderInterface $inPostOrder
-     * @return ShippingMethodInterface[]
-     */
-    private function getQuoteAvailableShippingMethods(Quote $quote, OrderInterface $inPostOrder): array
-    {
-        $quoteId = (is_scalar($quote->getId())) ? (int)$quote->getId() : 0;
-        $countryId = $inPostOrder->getDelivery()->getDeliveryAddress()->getCountryCode();
-        $shippingAddress = $quote->getShippingAddress();
-        $shippingAddress->setCountryId($countryId);
-
-        // @phpstan-ignore-next-line
-        return $this->shippingManager->estimateByExtendedAddress($quoteId, $shippingAddress);
     }
 
     private function getGiftWrappingTotalInclTax(Address $address): float
