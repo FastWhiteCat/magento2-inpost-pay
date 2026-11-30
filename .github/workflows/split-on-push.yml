@@ -29,6 +29,14 @@ jobs:
             split_repo: magento2-module-inpost-pay-hyva-checkout
           - local_path: packages/magento2-module-inpost-pay-hyva-theme
             split_repo: magento2-module-inpost-pay-hyva-theme
+          - local_path: packages/magento2-module-restrictions-graph-ql
+            split_repo: magento2-module-restrictions-graph-ql
+          - local_path: packages/magento2-module-inventory-api
+            split_repo: magento2-module-inventory-api
+          - local_path: packages/magento2-module-inventory-msi
+            split_repo: magento2-module-inventory-msi
+          - local_path: packages/magento2-module-inventory-legacy
+            split_repo: magento2-module-inventory-legacy
     steps:
       - uses: actions/checkout@v4
         with:
@@ -56,6 +64,12 @@ jobs:
           GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
           git config --local --unset-all http.https://github.com/.extraheader || true
+
+          if [ ! -d "${{ matrix.package.local_path }}" ]; then
+            echo "Package ${{ matrix.package.local_path }} does not exist on ${GITHUB_REF_NAME}, skipping"
+            exit 0
+          fi
+
           SHA=$(git subtree split --prefix=${{ matrix.package.local_path }})
           git remote add split "https://x-access-token:${GITHUB_TOKEN}@github.com/${{ github.repository_owner }}/${{ matrix.package.split_repo }}.git"
           git push split "${SHA}:refs/heads/main" --force

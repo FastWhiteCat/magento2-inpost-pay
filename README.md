@@ -13,6 +13,10 @@ Monorepo containing all InPost Pay Magento 2 modules.
 | [Restrictions Commerce](packages/magento2-module-restrictions-commerce) | `inpost/magento2-module-restrictions-commerce` | Adobe Commerce restrictions support |
 | [InPost Pay Hyva Checkout](packages/magento2-module-inpost-pay-hyva-checkout) | `inpost/magento2-module-inpost-pay-hyva-checkout` | Hyva Checkout integration |
 | [InPost Pay Hyva Theme](packages/magento2-module-inpost-pay-hyva-theme) | `inpost/magento2-module-inpost-pay-hyva-theme` | Hyva Theme integration |
+| [Restrictions GraphQL](packages/magento2-module-restrictions-graph-ql) | `inpost/magento2-module-restrictions-graph-ql` | GraphQL fields and queries for restrictions |
+| [Inventory API](packages/magento2-module-inventory-api) | `inpost/magento2-module-inventory-api` | Inventory abstraction (interfaces only) |
+| [Inventory MSI](packages/magento2-module-inventory-msi) | `inpost/magento2-module-inventory-msi` | Inventory implementation for stores with MSI |
+| [Inventory Legacy](packages/magento2-module-inventory-legacy) | `inpost/magento2-module-inventory-legacy` | Inventory implementation for stores without MSI (CatalogInventory) |
 
 ## Installation
 
